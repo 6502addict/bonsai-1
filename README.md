@@ -4,7 +4,7 @@ Minimum machine (apple 1 like) for tang nano 1K
 This machine would have never existed without the help of claude sonnet
 
 the first step was to create a cpu small enough to fit a tang nano 1k
-the usual micro processors (6502,6800, 6809) being to bigh fit the tang nano 1K,
+the usual micro processors (6502,6800, 6809) too bigh fit the tang nano 1K,
 I started to explore old machines for the 50's TX-0 and PDP-1
 
 TOOLS:
