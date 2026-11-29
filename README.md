@@ -1,6 +1,8 @@
 # bonsai-1
 Minimum machine (apple 1 like) for tang nano 1K
 
+![Bonsai 1 schematic](system_bonsai1.png)
+
 This machine would have never existed without the help of claude sonnet
 
 the first step was to create a cpu small enough to fit a tang nano 1k
