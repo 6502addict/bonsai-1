@@ -1,0 +1,18 @@
+/* PLM8ARGS: -o 300 -I ../../../includes */
+$INCLUDE ('console.inc')
+
+DECLARE msg (*) BYTE DATA ('BONSAI', 0);
+
+CALL put$string(.msg);
+CALL put$crlf;
+CALL put$hex(0A5H);
+CALL put$char(' ');
+CALL put$hex16(0BEEFH);
+CALL put$crlf;
+CALL put$dec(0);       CALL put$char(' ');
+CALL put$dec(7);       CALL put$char(' ');
+CALL put$dec(10);      CALL put$char(' ');
+CALL put$dec(40960);   CALL put$char(' ');
+CALL put$dec(65535);
+CALL put$crlf;
+HALT;

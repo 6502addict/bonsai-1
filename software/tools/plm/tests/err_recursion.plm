@@ -1,0 +1,4 @@
+f: PROCEDURE (x) BYTE;
+    DECLARE x BYTE;
+    RETURN f(x);
+END f;

@@ -1,0 +1,64 @@
+/* PLM8ARGS: -o 400 */
+/* arrays.plm : a test of arrays and strings ; the output is checked against arrays.out */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+
+DECLARE msg(*)  BYTE DATA ('Hi, ', 'it''s ', 'PLM8', 0DH, 0AH);   /* quote inside a string */
+DECLARE sq(8)   BYTE DATA (0, 1, 4, 9, 16, 25);                   /* the end is zero */
+DECLARE cross(20) BYTE AT (2F8H);                                 /* crosses the page 2FF -> 300 */
+DECLARE buf(20) BYTE;
+DECLARE (i, n) BYTE;
+
+put$char: PROCEDURE (c);
+    DECLARE c BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = c;
+END put$char;
+
+put$digit: PROCEDURE (v);
+    DECLARE v BYTE;
+    CALL put$char(v + '0');
+END put$digit;
+
+new$line: PROCEDURE;
+    CALL put$char(0DH);
+    CALL put$char(0AH);
+END new$line;
+
+/* 1. a string, printed with LENGTH */
+DO i = 0 TO LENGTH(msg) - 1;
+    CALL put$char(msg(i));
+END;
+
+/* 2. DATA then zeros, constant index, LENGTH of a sized array */
+CALL put$digit(sq(3));                 /* 9 */
+CALL put$digit(sq(7));                 /* 0 */
+CALL put$digit(LENGTH(sq));            /* 8 */
+CALL new$line;
+
+/* 3. variable index on both sides, across a page boundary */
+DO i = 0 TO 19;
+    cross(i) = i;
+END;
+n = 0;
+DO i = 0 TO 19;
+    n = n + cross(i);                  /* 190 */
+END;
+IF n = 190 THEN CALL put$char('A'); ELSE CALL put$char('x');
+IF cross(8) = 8 THEN CALL put$char('B'); ELSE CALL put$char('x');     /* 2F8 + 8 = 300 */
+IF cross(19) = 19 THEN CALL put$char('C'); ELSE CALL put$char('x');
+CALL new$line;
+
+/* 4. an index that is an array element, and a value that is an array element */
+DO i = 0 TO 5;
+    buf(i) = sq(i);
+END;
+CALL put$digit(sq(sq(2) - 3));         /* sq(1) = 1 */
+CALL put$digit(buf(sq(2) - 2));        /* buf(2) = 4 */
+buf(buf(1)) = buf(2) + 1;              /* buf(1) = 4 + 1 = 5 */
+CALL put$digit(buf(1));                /* 5 */
+CALL put$digit(buf(1) + 1);            /* 6 */
+CALL new$line;
+HALT;

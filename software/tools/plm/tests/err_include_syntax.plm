@@ -1,0 +1,3 @@
+/* an error inside an included file must be refused */
+$INCLUDE ('inc/bad.inc')
+HALT;

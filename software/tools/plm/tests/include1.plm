@@ -1,0 +1,9 @@
+/* PLM8ARGS: -o 300 */
+/* include1 : $INCLUDE twice, nested, once only ; a procedure that is never called is not generated */
+$INCLUDE ('inc/uart.inc')
+$INCLUDE ("inc/hex.inc")
+$INCLUDE ('inc/uart.inc')
+
+CALL put$byte(5AH);
+CALL put$word(1234H);
+HALT;

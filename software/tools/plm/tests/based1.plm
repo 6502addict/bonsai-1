@@ -1,0 +1,53 @@
+/* PLM8ARGS: -o 300 */
+/* based1 : BASED variables, .name, .name(k), LITERALLY, JUMP, a pointer in a procedure */
+$INCLUDE ('inc/hex.inc')
+
+DECLARE last  LITERALLY '7',
+        twice LITERALLY 'DOUBLE';
+DECLARE buf (8) BYTE;
+DECLARE (p, q) ADDRESS;
+DECLARE cell BASED p BYTE;
+DECLARE arr (4) BASED p BYTE;
+DECLARE vec BASED q (4) BYTE;
+DECLARE i BYTE;
+DECLARE n ADDRESS;
+
+fill: PROCEDURE (start, count, value);
+    DECLARE start ADDRESS;
+    DECLARE (count, value, k) BYTE;
+    DECLARE ptr ADDRESS;
+    DECLARE item BASED ptr BYTE;
+
+    ptr = start;
+    DO k = 1 TO count;
+        item = value;
+        ptr = ptr + 1;
+    END;
+END fill;
+
+tail: PROCEDURE;
+    CALL put$byte(0AAH);
+    HALT;
+END tail;
+
+p = .buf;       cell = 11H;                 /* buf(0) */
+p = .buf(3);    cell = 33H;                 /* buf(3) */
+p = .buf;       arr(2) = 22H;               /* buf(2) */
+q = .buf(1);    i = 3;   vec(i) = 44H;      /* buf(4) */
+p = .buf + 5;   cell = 55H;                 /* buf(5) */
+CALL fill(.buf(6), 2, 66H);                 /* buf(6) and buf(7) */
+n = 7;
+DO i = 0 TO last;
+    CALL put$byte(buf(i));
+END;
+p = .buf(4);
+CALL put$byte(cell);                        /* 44 */
+CALL put$byte(arr(1));                      /* 55 */
+p = .buf;
+cell = cell + 1;
+CALL put$byte(buf(0));                      /* 12 */
+n = 1;
+q = .buf(2);
+CALL put$byte(vec(n + 1));                  /* an ADDRESS index : buf(4) = 44 */
+CALL put$word(twice(last) * 100);
+JUMP .tail;

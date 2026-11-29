@@ -1,0 +1,141 @@
+/* PLM8ARGS: -o 300 */
+/* addr_muldiv : ADDRESS (16 bits), multiplication, division, functions, decimal ; every line of the output is checked against addr_muldiv.out */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE (a, b, c, d) ADDRESS;
+DECLARE x BYTE;
+DECLARE k ADDRESS INITIAL (1234);
+
+put$char: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = ch;
+END put$char;
+
+put$nibble: PROCEDURE (n);
+    DECLARE n BYTE;
+    n = n AND 0FH;
+    IF n < 10 THEN
+        CALL put$char(n + '0');
+    ELSE
+        CALL put$char(n + 37H);
+END put$nibble;
+
+put$word: PROCEDURE (w);                   /* four hex digits and a line feed */
+    DECLARE w ADDRESS;
+    CALL put$nibble(SHR(w, 12));
+    CALL put$nibble(SHR(w, 8));
+    CALL put$nibble(SHR(w, 4));
+    CALL put$nibble(w);
+    CALL put$char(0AH);
+END put$word;
+
+put$byte: PROCEDURE (v);
+    DECLARE v BYTE;
+    CALL put$nibble(SHR(v, 4));
+    CALL put$nibble(v);
+    CALL put$char(0AH);
+END put$byte;
+
+add16: PROCEDURE (p, q) ADDRESS;           /* a function that returns an ADDRESS */
+    DECLARE (p, q) ADDRESS;
+    RETURN p + q;
+END add16;
+
+square: PROCEDURE (n) ADDRESS;
+    DECLARE n ADDRESS;
+    RETURN n * n;
+END square;
+
+/* decimal, five digits : the division and the remainder do the work */
+put$decimal: PROCEDURE (n);
+    DECLARE n ADDRESS;
+    DECLARE (div, digit, i) BYTE;
+    DECLARE m ADDRESS;
+    m = 10000;
+    DO i = 1 TO 5;
+        digit = LOW(n / m);
+        CALL put$char(digit + '0');
+        n = n MOD m;
+        m = m / 10;
+    END;
+    CALL put$char(0AH);
+END put$decimal;
+
+/* multiplication */
+a = 100;
+CALL put$word(a * a);
+a = 255;
+CALL put$word(a * a);
+a = 300;
+b = 200;
+CALL put$word(a * b);
+a = 65535;
+CALL put$word(a * 3);
+CALL put$word(a * 2);
+CALL put$word(a * 0);
+CALL put$word(7 * a);
+x = 20;
+CALL put$byte(x * x);
+CALL put$word(DOUBLE(x) * x);
+CALL put$word(DOUBLE(x) * 1000);
+a = 10;
+b = 20;
+c = 30;
+d = 40;
+CALL put$word(a * b + c * d);
+CALL put$word((a * b) * (c * d));
+CALL put$word(square(300));
+/* division */
+a = 10000;
+b = 100;
+CALL put$word(a / b);
+CALL put$word(a MOD 7);
+CALL put$word(a / 7);
+a = 65535;
+CALL put$word(a / 10);
+CALL put$word(a MOD 10);
+CALL put$word(a / a);
+a = 1;
+b = 65535;
+CALL put$word(a / b);
+CALL put$word(a MOD b);
+a = 40000;
+b = 30000;
+CALL put$word(a / b);
+CALL put$word(a MOD b);
+a = 0;
+CALL put$word(a / 5);
+a = 1234;
+b = 0;
+CALL put$word(a / b);
+CALL put$word(a MOD b);
+a = 1000;
+CALL put$word(a / 3);
+CALL put$word(a MOD 3);
+x = 200;
+CALL put$byte(x / 7);
+CALL put$byte(x MOD 7);
+CALL put$word(a / 8);
+CALL put$word(a MOD 8);
+CALL put$word(a MOD 256);
+CALL put$word(a MOD 64);
+CALL put$word(a / 256);
+CALL put$word(1000 / 7);
+CALL put$word(1000 MOD 7);
+/* functions that return an ADDRESS */
+CALL put$word(add16(1000, 2000));
+CALL put$word(add16(65535, 2));
+CALL put$word(add16(255, 255) + add16(1, 1));
+CALL put$word(square(300) MOD 1000);
+a = add16(1, 2);
+CALL put$word(a);
+/* decimal */
+CALL put$decimal(65535);
+CALL put$decimal(1234);
+CALL put$decimal(0);
+CALL put$decimal(10000);
+CALL put$decimal(9999);
+HALT;

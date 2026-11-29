@@ -1,0 +1,81 @@
+/* PLM8ARGS: -o 300 */
+/* addr_compare : ADDRESS (16 bits), the comparisons ; every line of the output is checked against addr_compare.out */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE (a, b, c, d) ADDRESS;
+DECLARE x BYTE;
+DECLARE k ADDRESS INITIAL (1234);
+
+put$char: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = ch;
+END put$char;
+
+put$nibble: PROCEDURE (n);
+    DECLARE n BYTE;
+    n = n AND 0FH;
+    IF n < 10 THEN
+        CALL put$char(n + '0');
+    ELSE
+        CALL put$char(n + 37H);
+END put$nibble;
+
+put$word: PROCEDURE (w);                   /* four hex digits and a line feed */
+    DECLARE w ADDRESS;
+    CALL put$nibble(SHR(w, 12));
+    CALL put$nibble(SHR(w, 8));
+    CALL put$nibble(SHR(w, 4));
+    CALL put$nibble(w);
+    CALL put$char(0AH);
+END put$word;
+
+put$byte: PROCEDURE (v);
+    DECLARE v BYTE;
+    CALL put$nibble(SHR(v, 4));
+    CALL put$nibble(v);
+    CALL put$char(0AH);
+END put$byte;
+
+/* the six comparisons on 16 bits : bit 0 <, 1 >, 2 =, 3 <=, 4 >=, 5 <> */
+compare$all: PROCEDURE (p, q) BYTE;
+    DECLARE (p, q) ADDRESS;
+    DECLARE r BYTE;
+    r = 0;
+    IF p < q  THEN r = r OR 01H;
+    IF p > q  THEN r = r OR 02H;
+    IF p = q  THEN r = r OR 04H;
+    IF p <= q THEN r = r OR 08H;
+    IF p >= q THEN r = r OR 10H;
+    IF p <> q THEN r = r OR 20H;
+    RETURN r;
+END compare$all;
+
+/* comparisons */
+CALL put$byte(compare$all(300, 500));
+CALL put$byte(compare$all(500, 300));
+CALL put$byte(compare$all(300, 300));
+CALL put$byte(compare$all(255, 256));
+CALL put$byte(compare$all(256, 255));
+CALL put$byte(compare$all(0, 65535));
+CALL put$byte(compare$all(65535, 0));
+CALL put$byte(compare$all(32768, 32767));
+CALL put$byte(compare$all(0, 0));
+CALL put$byte(compare$all(4660, 4661));
+a = 1000;
+IF a < 1001 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+IF a > 999 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+IF a = 1000 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+IF a <> 1000 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+IF a = 0 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+a = 0;
+IF a = 0 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+a = 256;
+IF a <> 0 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+x = 200;
+IF x < 300 THEN CALL put$char('Y'); ELSE CALL put$char('N');
+IF 300 < x THEN CALL put$char('Y'); ELSE CALL put$char('N');
+CALL put$char(0AH);
+HALT;

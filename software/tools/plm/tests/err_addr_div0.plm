@@ -1,0 +1,3 @@
+/* a division by a constant zero is refused by the compiler */
+DECLARE a ADDRESS;
+a = 100 / 0;

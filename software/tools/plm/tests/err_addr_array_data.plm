@@ -1,0 +1,3 @@
+/* DATA of an array of ADDRESS : a constant above 65535 is refused */
+DECLARE t (2) ADDRESS DATA (1, 70000);
+HALT;

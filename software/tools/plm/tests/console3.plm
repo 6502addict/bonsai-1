@@ -1,0 +1,15 @@
+/* PLM8ARGS: -o 300 -I ../../../includes */
+$INCLUDE ('console.inc')
+DECLARE buf (21) BYTE;
+DECLARE n BYTE;
+DECLARE c BYTE;
+c = get$upper;
+CALL put$char(c);
+CALL put$crlf;
+n = get$line(.buf, 5);
+CALL put$crlf;
+CALL put$hex(n);
+CALL put$crlf;
+CALL put$string(.buf);
+CALL put$crlf;
+HALT;

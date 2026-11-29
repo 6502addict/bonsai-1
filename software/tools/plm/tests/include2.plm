@@ -1,0 +1,5 @@
+/* PLM8ARGS: -o 300 -I inc */
+/* include2 : the search path (-I) */
+$INCLUDE ('hex.inc')
+CALL put$word(0BEEFH);
+HALT;

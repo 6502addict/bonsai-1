@@ -1,0 +1,82 @@
+/* PLM8ARGS: -o 300 */
+/* addr_array : arrays of ADDRESS (two bytes an element, low byte first) and BASED ADDRESS */
+$INCLUDE ('inc/hex.inc')
+
+DECLARE tab (4) ADDRESS;
+DECLARE vals (*) ADDRESS DATA (1234H, 0FFFFH, 5, 0A55AH);
+DECLARE (i, k) BYTE;
+DECLARE (n, p, q) ADDRESS;
+DECLARE w BASED p ADDRESS;
+DECLARE arr (3) BASED q ADDRESS;
+DECLARE bytes (8) BYTE;
+
+getw: PROCEDURE (index) ADDRESS;
+    DECLARE index BYTE;
+    RETURN tab(index);
+END getw;
+
+/* DATA, a constant index, LENGTH */
+CALL put$word(vals(0));
+CALL put$word(vals(1));
+CALL put$word(vals(2));
+CALL put$word(vals(3));
+CALL put$byte(LENGTH(vals));
+
+/* writes with a constant index, with a BYTE index, with an ADDRESS index */
+tab(0) = 1111H;
+tab(1) = 2222H;
+i = 2;
+tab(i) = 3333H;
+n = 3;
+tab(n) = 4444H;
+CALL put$word(tab(0));
+CALL put$word(tab(1));
+CALL put$word(tab(i));
+CALL put$word(tab(n));
+
+/* a loop that writes, then one that sums */
+DO i = 0 TO 3;
+    tab(i) = DOUBLE(i) * 100H + DOUBLE(i);
+END;
+n = 0;
+DO i = 0 TO 3;
+    n = n + tab(i);
+END;
+CALL put$word(n);                                  /* 0000 + 0101 + 0202 + 0303 = 0606 */
+
+/* an element on both sides, an index that is an expression */
+tab(1) = tab(1) + tab(2) + 1;
+CALL put$word(tab(1));                             /* 0101 + 0202 + 1 = 0304 */
+k = 2;
+tab(k - 1) = tab(k + 1) + 2;
+CALL put$word(tab(1));                             /* 0303 + 2 = 0305 */
+tab(0) = tab(tab(3) - 0302H);                      /* tab(3) = 0303 : index 1 */
+CALL put$word(tab(0));                             /* 0305 */
+
+/* a based ADDRESS : peek and poke on 16 bits */
+p = .tab(1);
+w = 0BEEFH;
+CALL put$word(tab(1));                             /* BEEF */
+w = w + 1;
+CALL put$word(w);                                  /* BEF0 */
+CALL put$word(tab(1));                             /* BEF0 */
+p = .tab;
+w = 7777H;
+CALL put$word(tab(0));                             /* 7777 */
+
+/* an array of ADDRESS based on a pointer */
+q = .tab(1);
+arr(2) = 0ABCDH;                                   /* tab(3) */
+CALL put$word(tab(3));                             /* ABCD */
+i = 1;
+arr(i) = arr(i + 1) + 1;                           /* tab(2) = tab(3) + 1 */
+CALL put$word(tab(2));                             /* ABCE */
+CALL put$word(arr(1));                             /* ABCE */
+
+/* the bytes of an element, and a function that returns an element */
+bytes(3) = LOW(tab(3));
+bytes(2) = HIGH(tab(3));
+CALL put$byte(bytes(3));                           /* CD */
+CALL put$byte(bytes(2));                           /* AB */
+CALL put$word(getw(0));                            /* 7777 */
+HALT;

@@ -1,0 +1,4 @@
+/* a constant index outside an array of ADDRESS is refused (0 to 2 here) */
+DECLARE t (3) ADDRESS;
+t(3) = 1;
+HALT;

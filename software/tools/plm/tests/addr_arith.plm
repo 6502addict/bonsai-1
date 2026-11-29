@@ -1,0 +1,101 @@
+/* PLM8ARGS: -o 300 */
+/* addr_arith : ADDRESS (16 bits), addition, subtraction, logic, shifts, LOW HIGH DOUBLE ; every line of the output is checked against addr_arith.out */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE (a, b, c, d) ADDRESS;
+DECLARE x BYTE;
+DECLARE k ADDRESS INITIAL (1234);
+
+put$char: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = ch;
+END put$char;
+
+put$nibble: PROCEDURE (n);
+    DECLARE n BYTE;
+    n = n AND 0FH;
+    IF n < 10 THEN
+        CALL put$char(n + '0');
+    ELSE
+        CALL put$char(n + 37H);
+END put$nibble;
+
+put$word: PROCEDURE (w);                   /* four hex digits and a line feed */
+    DECLARE w ADDRESS;
+    CALL put$nibble(SHR(w, 12));
+    CALL put$nibble(SHR(w, 8));
+    CALL put$nibble(SHR(w, 4));
+    CALL put$nibble(w);
+    CALL put$char(0AH);
+END put$word;
+
+put$byte: PROCEDURE (v);
+    DECLARE v BYTE;
+    CALL put$nibble(SHR(v, 4));
+    CALL put$nibble(v);
+    CALL put$char(0AH);
+END put$byte;
+
+/* addition and subtraction */
+a = 1000;
+CALL put$word(a);
+CALL put$word(a + 1);
+CALL put$word(a - 1);
+CALL put$word(0 - a);
+CALL put$word(-a);
+CALL put$word(a + 300);
+b = 65535;
+CALL put$word(b + 1);
+CALL put$word(a - 1001);
+x = 255;
+CALL put$word(DOUBLE(x) + 1);
+CALL put$word(x + 1);
+b = 2000;
+CALL put$word(a + b);
+CALL put$word(b - a);
+CALL put$word(a - b);
+a = a + b;
+CALL put$word(a);
+a = b - a;
+CALL put$word(a);
+a = 5;
+a = a + a;
+CALL put$word(a);
+a = a - 1;
+CALL put$word(a);
+CALL put$word(k);
+/* logic */
+a = 0F0FH;
+b = 00FFH;
+CALL put$word(a AND b);
+CALL put$word(a OR b);
+CALL put$word(a XOR b);
+CALL put$word(NOT a);
+CALL put$word(a AND 0FF00H);
+CALL put$word(a OR 8000H);
+CALL put$word(a XOR 0FFFFH);
+/* shifts */
+a = 1234H;
+CALL put$word(SHR(a, 4));
+CALL put$word(SHL(a, 4));
+CALL put$word(SHR(a, 8));
+CALL put$word(SHL(a, 8));
+CALL put$word(SHL(a, 12));
+CALL put$word(SHR(a, 16));
+CALL put$word(SHR(a, 1));
+CALL put$word(SHL(a, 1));
+CALL put$word(SHL(a, 15));
+a = 1;
+CALL put$word(SHL(a, 15));
+CALL put$word(SHR(0ABCDH, 9));
+/* LOW, HIGH, DOUBLE */
+a = 0ABCDH;
+CALL put$word(LOW(a));
+CALL put$word(HIGH(a));
+x = 77H;
+CALL put$word(DOUBLE(x));
+CALL put$word(HIGH(x));
+HALT;

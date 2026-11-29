@@ -1,0 +1,18 @@
+/* PLM8ARGS: -o 300 */
+$INCLUDE ('inc/hex.inc')
+
+DECLARE msg (*) BYTE DATA ('HELLO', 0AH, 0);
+DECLARE msg2 (*) BYTE DATA ('BONSAI', 0AH, 0);
+
+put$string: PROCEDURE (s);
+    DECLARE s ADDRESS;
+    DECLARE c BASED s BYTE;
+    DO WHILE c <> 0;
+        CALL put$char(c);
+        s = s + 1;
+    END;
+END put$string;
+
+CALL put$string(.msg);
+CALL put$string(.msg2);
+HALT;

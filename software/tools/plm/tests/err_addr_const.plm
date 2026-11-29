@@ -1,0 +1,3 @@
+/* a constant above 255 does not fit in a BYTE */
+DECLARE x BYTE;
+x = 300;

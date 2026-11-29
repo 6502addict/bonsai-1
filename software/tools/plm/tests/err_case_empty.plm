@@ -1,0 +1,6 @@
+/* a DO CASE without any statement is refused */
+DECLARE i BYTE;
+i = 1;
+DO CASE i;
+END;
+HALT;

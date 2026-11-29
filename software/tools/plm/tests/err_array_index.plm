@@ -1,0 +1,2 @@
+DECLARE a(4) BYTE;
+a(4) = 1;

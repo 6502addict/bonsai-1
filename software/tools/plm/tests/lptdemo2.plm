@@ -1,0 +1,85 @@
+/* lptdemo2.plm : strings and arrays on the LPT port (cpu8 / maxsys)
+ *
+ * All the texts are in one array, each one ends with a zero.
+ * put$string (n) prints the string number n (0, 1, 2 ...).
+ */
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE lpt$status  BYTE AT (0FF2H);
+DECLARE lpt$data    BYTE AT (0FF3H);
+
+DECLARE text(*) BYTE DATA (
+    'CPU8  PLM8  arrays and strings', 0,
+    '================================', 0,
+    'Squares   : ', 0,
+    'Reversed  : ', 0,
+    'The end', 0 );
+DECLARE square(9) BYTE;
+DECLARE (i, n) BYTE;
+
+put$lpt: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (lpt$status AND 1) = 0;
+    END;
+    lpt$data = ch;
+END put$lpt;
+
+new$line: PROCEDURE;
+    CALL put$lpt(0DH);
+    CALL put$lpt(0AH);
+END new$line;
+
+/* print the string number n of the array "text" */
+put$string: PROCEDURE (n);
+    DECLARE (n, pos) BYTE;
+    pos = 0;
+    DO WHILE n > 0;                       /* skip n strings */
+        DO WHILE text(pos) <> 0;
+            pos = pos + 1;
+        END;
+        pos = pos + 1;
+        n = n - 1;
+    END;
+    DO WHILE text(pos) <> 0;
+        CALL put$lpt(text(pos));
+        pos = pos + 1;
+    END;
+END put$string;
+
+/* two decimal digits (a value from 0 to 99) and a blank */
+put$number: PROCEDURE (v);
+    DECLARE (v, tens) BYTE;
+    tens = 0;
+    DO WHILE v >= 10;
+        v = v - 10;
+        tens = tens + 1;
+    END;
+    IF tens = 0 THEN CALL put$lpt(' '); ELSE CALL put$lpt(tens + '0');
+    CALL put$lpt(v + '0');
+    CALL put$lpt(' ');
+END put$number;
+
+CALL put$string(0);  CALL new$line;
+CALL put$string(1);  CALL new$line;
+
+/* the squares are computed with additions : (i+1)^2 = i^2 + 2i + 1 */
+square(0) = 1;
+DO i = 1 TO 8;
+    square(i) = square(i - 1) + i + i + 1;
+END;
+
+CALL put$string(2);
+DO i = 0 TO 8;
+    CALL put$number(square(i));
+END;
+CALL new$line;
+
+CALL put$string(3);
+DO i = 0 TO 8;
+    CALL put$number(square(8 - i));
+END;
+CALL new$line;
+
+CALL put$string(1);  CALL new$line;
+CALL put$string(4);  CALL new$line;
+CALL new$line;

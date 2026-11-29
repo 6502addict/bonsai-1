@@ -1,0 +1,64 @@
+/* PLM8ARGS: -o 300 */
+/* docase : DO CASE, a simple statement, a block, an IF, a nested CASE,
+   a selector out of range (nothing is done), a procedure with a CASE */
+$INCLUDE ('inc/hex.inc')
+
+DECLARE i BYTE;
+DECLARE total BYTE;
+
+describe: PROCEDURE (kind);
+    DECLARE kind BYTE;
+    DO CASE kind;
+        CALL put$byte(10H);
+        CALL put$byte(11H);
+        DO;
+            CALL put$byte(12H);
+            CALL put$byte(0A2H);
+        END;
+    END;
+END describe;
+
+/* 0, 1, 2 and then 3 (out of range : nothing) */
+DO i = 0 TO 3;
+    DO CASE i;
+        CALL put$byte(0A0H);
+        CALL put$byte(0A1H);
+        total = 2;
+    END;
+END;
+CALL put$byte(total);
+
+/* a case that does nothing, then a call with each value */
+DO CASE 1;
+    ;
+    CALL put$byte(0B1H);
+END;
+DO i = 0 TO 3;
+    CALL describe(i);
+END;
+
+/* a nested CASE and an IF in a case */
+DO i = 0 TO 2;
+    DO CASE i;
+        DO CASE 2;
+            CALL put$byte(0C0H);
+            CALL put$byte(0C1H);
+            CALL put$byte(0C2H);
+        END;
+        IF i = 1 THEN CALL put$byte(0D1H); ELSE CALL put$byte(0D0H);
+        DO;
+            DO CASE i - 1;
+                CALL put$byte(0E0H);
+                CALL put$byte(0E1H);
+            END;
+        END;
+    END;
+END;
+
+/* the selector is an ADDRESS : its low byte is used */
+DO CASE LOW(0102H);
+    CALL put$byte(0F0H);
+    CALL put$byte(0F1H);
+    CALL put$byte(0F2H);
+END;
+HALT;

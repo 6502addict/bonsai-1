@@ -1,0 +1,126 @@
+/* ops.plm : a test of plm8 ; every line of the output is checked against ops.out */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE (a, b, i, sum) BYTE;
+DECLARE k BYTE INITIAL (7);
+
+put$char: PROCEDURE (c);
+    DECLARE c BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = c;
+END put$char;
+
+put$nibble: PROCEDURE (n);
+    DECLARE n BYTE;
+    n = n AND 0FH;
+    IF n < 10 THEN
+        CALL put$char(n + '0');
+    ELSE
+        CALL put$char(n + 37H);
+END put$nibble;
+
+put$line: PROCEDURE (v);
+    DECLARE v BYTE;
+    CALL put$nibble(SHR(v, 4));
+    CALL put$nibble(v);
+    CALL put$char(0AH);
+END put$line;
+
+twice: PROCEDURE (x) BYTE;
+    DECLARE x BYTE;
+    RETURN x + x;
+END twice;
+
+add3: PROCEDURE (x, y, z) BYTE;
+    DECLARE (x, y, z) BYTE;
+    RETURN x + y + z;
+END add3;
+
+compare$all: PROCEDURE (x, y) BYTE;
+    DECLARE (x, y, r) BYTE;
+    r = 0;
+    IF x < y  THEN r = r OR 01H;
+    IF x > y  THEN r = r OR 02H;
+    IF x = y  THEN r = r OR 04H;
+    IF x <= y THEN r = r OR 08H;
+    IF x >= y THEN r = r OR 10H;
+    IF x <> y THEN r = r OR 20H;
+    RETURN r;
+END compare$all;
+
+/* arithmetic and logic */
+a = 200;
+b = 100;
+CALL put$line(a + b);
+CALL put$line(a - b);
+CALL put$line(b - a);
+CALL put$line(a AND 0F0H);
+CALL put$line(a OR 0FH);
+CALL put$line(a XOR b);
+CALL put$line(NOT b);
+CALL put$line(-b);
+CALL put$line(SHR(a, 3));
+CALL put$line(SHL(b, 2));
+CALL put$line(a AND b);
+CALL put$line(a OR b);
+CALL put$line(a + 55);
+CALL put$line(a - 1);
+CALL put$line(1 - a);
+/* the six comparisons, on variables */
+CALL put$line(compare$all(3, 5));
+CALL put$line(compare$all(5, 3));
+CALL put$line(compare$all(5, 5));
+CALL put$line(compare$all(0, 255));
+CALL put$line(compare$all(255, 0));
+CALL put$line(compare$all(128, 127));
+/* comparisons with a constant, as a condition and as a value */
+a = 9;
+IF a < 10 THEN CALL put$line(1); ELSE CALL put$line(0);
+IF a > 9 THEN CALL put$line(1); ELSE CALL put$line(0);
+IF a = 9 THEN CALL put$line(1); ELSE CALL put$line(0);
+IF a <> 0 THEN CALL put$line(1); ELSE CALL put$line(0);
+b = (a < 10);
+CALL put$line(b);
+b = (a > 10);
+CALL put$line(b);
+/* loops */
+sum = 0;
+DO i = 1 TO 10;
+    sum = sum + i;
+END;
+CALL put$line(sum);
+sum = 0;
+DO i = 0 TO 20 BY 3;
+    sum = sum + 1;
+END;
+CALL put$line(sum);
+i = 0;
+DO WHILE i < 5;
+    i = i + 1;
+END;
+CALL put$line(i);
+/* functions, nested calls, initial value */
+CALL put$line(add3(twice(1), 2, twice(3)));
+CALL put$line(twice(1) + twice(2));
+CALL put$line(k);
+/* a condition is true when its bit 0 is 1 */
+a = 2;
+IF a THEN CALL put$char('Y'); ELSE CALL put$char('N');
+a = 3;
+IF a THEN CALL put$char('Y'); ELSE CALL put$char('N');
+IF NOT (a < 2) THEN CALL put$char('T'); ELSE CALL put$char('F');
+CALL put$char(0AH);
+/* blocks */
+a = 4;
+IF a = 4 THEN DO;
+    CALL put$char('A');
+    CALL put$char('B');
+END;
+ELSE DO;
+    CALL put$char('C');
+END;
+CALL put$char(0AH);
+HALT;
+

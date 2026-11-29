@@ -1,0 +1,35 @@
+/* hex16.plm : prints 00 01 02 ... 0F in hexadecimal on the UART */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE i           BYTE;
+
+put$char: PROCEDURE (c);
+    DECLARE c BYTE;
+    DO WHILE (uart$status AND 2) = 0;      /* wait until the UART can send */
+    END;
+    uart$data = c;
+END put$char;
+
+put$nibble: PROCEDURE (n);
+    DECLARE n BYTE;
+    n = n AND 0FH;
+    IF n < 10 THEN
+        CALL put$char(n + '0');
+    ELSE
+        CALL put$char(n + 37H);            /* 'A' - 10 */
+END put$nibble;
+
+put$hex: PROCEDURE (b);
+    DECLARE b BYTE;
+    CALL put$nibble(SHR(b, 4));
+    CALL put$nibble(b);
+END put$hex;
+
+DO i = 0 TO 15;
+    CALL put$hex(i);
+    CALL put$char(' ');
+END;
+CALL put$char(0DH);
+CALL put$char(0AH);
+HALT;

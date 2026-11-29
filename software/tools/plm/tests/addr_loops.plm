@@ -1,0 +1,75 @@
+/* PLM8ARGS: -o 300 */
+/* addr_loops : ADDRESS (16 bits), a counter and an index of 16 bits ; every line of the output is checked against addr_loops.out */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE (a, b, c, d) ADDRESS;
+DECLARE x BYTE;
+DECLARE k ADDRESS INITIAL (1234);
+
+put$char: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = ch;
+END put$char;
+
+put$nibble: PROCEDURE (n);
+    DECLARE n BYTE;
+    n = n AND 0FH;
+    IF n < 10 THEN
+        CALL put$char(n + '0');
+    ELSE
+        CALL put$char(n + 37H);
+END put$nibble;
+
+put$word: PROCEDURE (w);                   /* four hex digits and a line feed */
+    DECLARE w ADDRESS;
+    CALL put$nibble(SHR(w, 12));
+    CALL put$nibble(SHR(w, 8));
+    CALL put$nibble(SHR(w, 4));
+    CALL put$nibble(w);
+    CALL put$char(0AH);
+END put$word;
+
+put$byte: PROCEDURE (v);
+    DECLARE v BYTE;
+    CALL put$nibble(SHR(v, 4));
+    CALL put$nibble(v);
+    CALL put$char(0AH);
+END put$byte;
+
+DECLARE big(1000) BYTE;
+/* loops with an ADDRESS counter */
+a = 0;
+DO b = 1 TO 1000;
+    a = a + b;
+END;
+CALL put$word(a);
+a = 0;
+DO b = 0 TO 1000 BY 100;
+    a = a + 1;
+END;
+CALL put$word(a);
+a = 0;
+DO b = 250 TO 260;
+    a = a + 1;
+END;
+CALL put$word(a);
+/* a large array, an ADDRESS index */
+DO a = 0 TO 999;
+    big(a) = LOW(a);
+END;
+CALL put$byte(big(300));
+CALL put$byte(big(999));
+CALL put$byte(big(0));
+c = 0;
+DO a = 0 TO 999;
+    c = c + big(a);
+END;
+CALL put$word(c);
+a = 500;
+big(a + 1) = 7;
+CALL put$byte(big(501));
+CALL put$byte(big(500));
+HALT;
