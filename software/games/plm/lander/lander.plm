@@ -1,0 +1,393 @@
+/* PLM8ARGS: -o 300 -I ../../../includes */
+/* LANDER : a lunar lander on the 40 x 24 screen
+ *
+ * The module falls towards the Moon.  Land it softly on the platform, drawn with
+ * = signs on the ground : the vertical speed must be 5 or less, and the sideways
+ * speed 2 or less, when it touches the ground.
+ *
+ *   0 to 9    set the power of the engine (the module falls when it is 0)
+ *   W  S      more power, less power
+ *   A  D      a push to the left, to the right
+ *   ESC       back to the monitor
+ *
+ * The engine and the pushes use fuel.  Without fuel the module falls.  After a
+ * landing, or a crash, any key starts another game, with a new place for the
+ * platform.  The first key pressed gives the seed of the random generator.
+ *
+ * How it works.  Every tick (about a tenth of a second) :
+ *     vertical speed   = vertical speed + gravity - power       (down is positive)
+ *     altitude         = altitude - vertical speed
+ *     position         = position + sideways speed
+ * The altitude, the position and the speeds are 16-bit numbers in 1/256 of a
+ * screen line or column.  A speed can be negative : it is a two's complement
+ * number, a number is negative when its high byte is 80H or more.  The number
+ * shown for a speed is the real one divided by 8.  The program writes to the
+ * screen only (FF7), the whole picture is drawn again at each tick. */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+DECLARE esc     LITERALLY '1BH';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+DECLARE screen$data   BYTE AT (0FF7H);
+
+DECLARE gravity   LITERALLY '3';           /* per tick, in 1/256 line per tick */
+DECLARE start$fuel LITERALLY '400';
+DECLARE start$alt LITERALLY '4608';        /* 18 lines */
+DECLARE ceiling   LITERALLY '4863';        /* 18 lines and 255/256 : the module cannot go higher */
+DECLARE push      LITERALLY '16';          /* the change of sideways speed for one push */
+DECLARE push$fuel LITERALLY '5';
+DECLARE hard$down LITERALLY '48';          /* from this vertical speed (6 on the screen) a landing is a crash */
+DECLARE hard$side LITERALLY '24';          /* the same for the sideways speed (3 on the screen) */
+
+DECLARE random BYTE;                       /* the random generator */
+DECLARE alt  ADDRESS;                      /* height above the ground */
+DECLARE vy   ADDRESS;                      /* vertical speed, down is positive */
+DECLARE x    ADDRESS;                      /* position, 0 to 40 * 256 */
+DECLARE vx   ADDRESS;                      /* sideways speed, right is positive */
+DECLARE fuel ADDRESS;
+DECLARE level BYTE;                        /* the power of the engine, 0 to 9 */
+DECLARE state BYTE;                        /* 0 : flying, 1 : landed, 2 : crashed, 3 : landed beside the platform */
+DECLARE pad   BYTE;                        /* the first column of the platform, it is 8 columns wide */
+DECLARE height BYTE;                       /* lines of the module above the ground, from alt */
+DECLARE sprite BYTE;                       /* column of the module, from x */
+DECLARE delay  BYTE INITIAL (5);           /* the pause of each tick, in units of 10 ms */
+DECLARE cursor BYTE;                       /* column of the cursor on the screen */
+DECLARE c      BYTE;                       /* a key */
+
+DECLARE msg$title  (*) BYTE DATA ('LUNAR LANDER', 0);
+DECLARE msg$rule1  (*) BYTE DATA ('POSE-TOI SUR LA PLATEFORME ========', 0);
+DECLARE msg$rule2  (*) BYTE DATA ('VITESSE VERTICALE : 5 AU PLUS', 0);
+DECLARE msg$rule3  (*) BYTE DATA ('VITESSE LATERALE  : 2 AU PLUS', 0);
+DECLARE msg$rule4  (*) BYTE DATA ('0-9 W S : POUSSEE   A D : COTE', 0);
+DECLARE msg$start  (*) BYTE DATA ('APPUIE SUR UNE TOUCHE', 0);
+DECLARE msg$fuel   (*) BYTE DATA ('ESSENCE ', 0);
+DECLARE msg$power  (*) BYTE DATA ('  POUSSEE ', 0);
+DECLARE msg$alt    (*) BYTE DATA ('ALT ', 0);
+DECLARE msg$vert   (*) BYTE DATA ('  VERT ', 0);
+DECLARE msg$side   (*) BYTE DATA ('  LAT ', 0);
+DECLARE msg$landed (*) BYTE DATA ('BRAVO ! POSE EN DOUCEUR.', 0);
+DECLARE msg$crash  (*) BYTE DATA ('CRASH !', 0);
+DECLARE msg$missed (*) BYTE DATA ('RATE LA PLATEFORME !', 0);
+DECLARE msg$again  (*) BYTE DATA ('  UNE TOUCHE', 0);
+DECLARE msg$keys   (*) BYTE DATA ('0-9/W/S:POUSSEE  A/D:COTE  ESC:FIN', 0);
+DECLARE shape (6) BYTE DATA ('/', '^', '\', '*', 'X', '*');   /* the module, and the crashed module */
+
+/* ---- the screen ---- */
+
+emit: PROCEDURE (ch);                      /* one character, to the screen only */
+    DECLARE ch BYTE;
+
+    screen$data = ch;
+    cursor = cursor + 1;
+    IF cursor = 40 THEN                    /* the screen goes to the next line by itself */
+        cursor = 0;
+END emit;
+
+spaces: PROCEDURE (n);
+    DECLARE n BYTE;
+
+    DO WHILE n <> 0;
+        CALL emit(' ');
+        n = n - 1;
+    END;
+END spaces;
+
+end$of$line: PROCEDURE;                    /* fill the line with blanks (something was written on it) */
+    DO WHILE cursor <> 0;
+        CALL emit(' ');
+    END;
+END end$of$line;
+
+emit$string: PROCEDURE (s);                /* a zero-terminated string */
+    DECLARE s ADDRESS;
+    DECLARE ch BASED s BYTE;
+
+    DO WHILE ch <> 0;
+        CALL emit(ch);
+        s = s + 1;
+    END;
+END emit$string;
+
+emit$number: PROCEDURE (v);                /* decimal, 0 to 999, no leading zero */
+    DECLARE v ADDRESS;
+    DECLARE (hundreds, tens, units) BYTE;
+
+    hundreds = 0;
+    DO WHILE v >= 100;
+        v = v - 100;
+        hundreds = hundreds + 1;
+    END;
+    units = LOW(v);
+    tens = 0;
+    DO WHILE units >= 10;
+        units = units - 10;
+        tens = tens + 1;
+    END;
+    IF hundreds <> 0 THEN
+        CALL emit(hundreds + '0');
+    IF (hundreds <> 0) OR (tens <> 0) THEN
+        CALL emit(tens + '0');
+    CALL emit(units + '0');
+END emit$number;
+
+emit$speed: PROCEDURE (v);                 /* a speed (two's complement) divided by 8, with its sign */
+    DECLARE v ADDRESS;
+
+    IF HIGH(v) >= 80H THEN
+        DO;
+        CALL emit('-');
+        v = 0 - v;
+        END;
+    CALL emit$number(SHR(v, 3));
+END emit$speed;
+
+clear$screen: PROCEDURE;
+    screen$data = 0CH;                     /* clear the screen and home the cursor */
+    DO WHILE (screen$status AND 80H) <> 0;
+    END;
+    cursor = 0;
+END clear$screen;
+
+/* ---- time and chance ---- */
+
+pause: PROCEDURE (units);                  /* units of 10 ms */
+    DECLARE units BYTE;
+    DECLARE n ADDRESS;
+
+    DO WHILE units <> 0;
+        n = 3370;                          /* one pass of this loop takes about 3 microseconds */
+        DO WHILE n <> 0;
+            n = n - 1;
+        END;
+        units = units - 1;
+    END;
+END pause;
+
+next$random: PROCEDURE;                    /* an 8-bit shift register with feedback, 255 values, never 0 */
+    IF (random AND 80H) <> 0 THEN
+        random = SHL(random, 1) XOR 1DH;
+    ELSE
+        random = SHL(random, 1);
+END next$random;
+
+/* ---- the game ---- */
+
+new$game: PROCEDURE;
+    DECLARE column BYTE;
+
+    IF random = 0 THEN
+        random = 0A5H;
+    CALL next$random;
+    pad = (random AND 1FH) + 2;            /* the platform : columns 2 to 30, and 7 more */
+    IF pad > 30 THEN
+        pad = pad - 29;
+    CALL next$random;
+    column = random AND 1FH;               /* the module starts in a column chosen at random */
+    CALL next$random;
+    column = column + (random AND 7);
+    x = DOUBLE(column);
+    x = SHL(x, 8) + 128;                   /* in the middle of the column */
+    vx = 0;
+    alt = start$alt;
+    vy = 0;
+    fuel = start$fuel;
+    level = 0;
+    state = 0;
+END new$game;
+
+land: PROCEDURE;                           /* the module touches the ground */
+    DECLARE side ADDRESS;
+    DECLARE column BYTE;
+
+    alt = 0;
+    side = vx;
+    IF HIGH(side) >= 80H THEN
+        side = 0 - side;
+    column = HIGH(x);
+    IF (vy >= hard$down) OR (side >= hard$side) THEN
+        state = 2;                         /* too fast */
+    ELSE IF (column >= pad) AND (column <= pad + 7) THEN
+        state = 1;                         /* a good landing */
+    ELSE
+        state = 3;                         /* slow enough, but not on the platform */
+END land;
+
+step: PROCEDURE;                           /* one tick of the game */
+    DECLARE burn BYTE;
+
+    burn = level;
+    IF fuel < burn THEN
+        burn = LOW(fuel);
+    fuel = fuel - burn;
+    IF fuel = 0 THEN
+        level = 0;                         /* the engine stops when the tank is empty */
+    vy = vy + gravity;
+    vy = vy - burn;
+    alt = alt - vy;
+    x = x + vx;
+
+    IF x >= 8000H THEN                     /* it went to the left of the screen */
+        DO;
+        x = 0;
+        vx = 0;
+        END;
+    IF x >= 10240 THEN                     /* it went to the right of the screen */
+        DO;
+        x = 10239;
+        vx = 0;
+        END;
+    IF alt >= 8000H THEN                   /* below the ground : it has landed */
+        CALL land;
+    ELSE IF alt = 0 THEN
+        CALL land;
+    ELSE IF alt > ceiling THEN
+        DO;                                /* it cannot go higher */
+        alt = ceiling;
+        vy = 0;
+        END;
+END step;
+
+/* ---- the picture ---- */
+
+field$char: PROCEDURE (line, column) BYTE; /* the character of the sky at a height (0 to 18) and a column */
+    DECLARE (line, column, ch) BYTE;
+
+    ch = ' ';
+    IF line = height THEN
+        DO;                                /* the module is 3 characters wide */
+        IF (column + 1 >= sprite) AND (column <= sprite + 1) THEN
+            DO;
+            ch = column + 1 - sprite;      /* 0, 1 or 2 : the left, middle or right character */
+            IF state = 2 THEN
+                ch = ch + 3;               /* a crash */
+            ch = shape(ch);
+            END;
+        END;
+    ELSE IF line + 1 = height THEN
+        IF (level <> 0) AND (state = 0) AND (column = sprite) THEN
+            ch = '*';                      /* the flame, under the module */
+    RETURN ch;
+END field$char;
+
+draw$frame: PROCEDURE;
+    DECLARE (i, k) BYTE;
+    DECLARE metres ADDRESS;
+
+    height = HIGH(alt);
+    sprite = HIGH(x);
+    CALL clear$screen;
+
+    CALL emit$string(.msg$fuel);           /* line 0 */
+    CALL emit$number(fuel);
+    CALL emit$string(.msg$power);
+    CALL emit(level + '0');
+    CALL end$of$line;
+
+    metres = alt + SHL(alt, 2);            /* line 1 : 1 screen line is 10 metres, alt * 10 / 256 = alt * 5 / 128 */
+    metres = SHR(metres, 7);
+    CALL emit$string(.msg$alt);
+    CALL emit$number(metres);
+    CALL emit$string(.msg$vert);
+    CALL emit$speed(vy);
+    CALL emit$string(.msg$side);
+    CALL emit$speed(vx);
+    CALL end$of$line;
+
+    DO i = 0 TO 18;                        /* lines 2 to 20 : the sky, the top line is at height 18 */
+        DO k = 0 TO 39;
+            CALL emit(field$char(18 - i, k));
+        END;
+    END;
+
+    DO k = 0 TO 39;                        /* line 21 : the ground and the platform */
+        IF (k >= pad) AND (k <= pad + 7) THEN
+            CALL emit('=');
+        ELSE
+            CALL emit('#');
+    END;
+
+    IF state = 0 THEN                      /* line 22 */
+        CALL spaces(40);
+    ELSE
+        DO;
+        IF state = 1 THEN
+            CALL emit$string(.msg$landed);
+        IF state = 2 THEN
+            CALL emit$string(.msg$crash);
+        IF state = 3 THEN
+            CALL emit$string(.msg$missed);
+        CALL emit$string(.msg$again);
+        CALL end$of$line;
+        END;
+
+    CALL emit$string(.msg$keys);           /* line 23 : 39 characters, a 40th would scroll */
+    DO WHILE cursor <> 39;
+        CALL emit(' ');
+    END;
+END draw$frame;
+
+/* ---- keys ---- */
+
+handle$key: PROCEDURE;                     /* a key pressed while the module flies */
+    c = get$upper;
+    IF c = esc THEN
+        JUMP 0;
+    IF (c >= '0') AND (c <= '9') THEN
+        level = c - '0';
+    IF (c = 'W') AND (level < 9) THEN
+        level = level + 1;
+    IF (c = 'S') AND (level > 0) THEN
+        level = level - 1;
+    IF ((c = 'A') OR (c = 'D')) AND (fuel >= push$fuel) THEN
+        DO;                                /* a push to the left or to the right */
+        fuel = fuel - push$fuel;
+        IF c = 'A' THEN
+            vx = vx - push;
+        ELSE
+            vx = vx + push;
+        END;
+END handle$key;
+
+/* ---- main ---- */
+
+CALL clear$screen;                         /* the rules, while the time is counted for the seed */
+CALL emit$string(.msg$title);
+CALL end$of$line;
+CALL spaces(40);
+CALL emit$string(.msg$rule1);
+CALL end$of$line;
+CALL emit$string(.msg$rule2);
+CALL end$of$line;
+CALL emit$string(.msg$rule3);
+CALL end$of$line;
+CALL emit$string(.msg$rule4);
+CALL end$of$line;
+CALL spaces(40);
+CALL emit$string(.msg$start);
+CALL end$of$line;
+DO WHILE key$ready = 0;
+    random = random + 1;
+END;
+IF get$upper = esc THEN
+    JUMP 0;
+CALL new$game;
+
+DO FOREVER;
+    CALL draw$frame;
+    IF state <> 0 THEN
+        DO;
+        c = get$upper;                     /* the game is over : any key starts another */
+        IF c = esc THEN
+            JUMP 0;
+        CALL new$game;
+        END;
+    ELSE
+        DO;
+        CALL pause(delay);
+        IF key$ready <> 0 THEN
+            CALL handle$key;
+        CALL step;
+        END;
+END;

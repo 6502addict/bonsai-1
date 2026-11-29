@@ -1,0 +1,450 @@
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 1
+
+
+    1                   / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)
+    2                   /
+    3                   / Commandes (la saisie est en hexa, majuscules ou minuscules) :
+    4                   /   XXX <CR>          affiche l'octet a l'adresse XXX
+    5                   /   XXX.YYY <CR>      affiche les octets de XXX a YYY (8 par ligne)
+    6                   /   .YYY <CR>         idem a partir de la derniere adresse
+    7                   /   XXX: AA BB CC     range des octets a partir de XXX (suite avec espaces)
+    8                   /   <CR> apres un :   fin de la saisie
+    9                   /   XXX <CR> puis R   lance le programme a XXX  (ou  XXXR )
+   10                   /   ESC               retour a l'invite  \
+   11                   / Le moniteur est a l'adresse 000 (reset) ; RAM de travail 0F00-0F0F ;
+   12                   / UART FF0 (etat, bit0=RDRF bit1=TDRE) FF1 (donnees).
+   13                   
+   14       0FF0     uartsr=0FF0
+   15       0FF1     uartdr=0FF1
+   16                   
+   17                   / ---- variables (RAM) ----
+   18       0F00     xamp=0F00            / pointeur d'examen (2 octets, poids fort d'abord)
+   19       0F00     xh=0F00
+   20       0F01     xl=0F01
+   21       0F02     stp=0F02             / pointeur de rangement
+   22       0F02     sh=0F02
+   23       0F03     sl=0F03
+   24       0F04     hexv=0F04            / valeur en cours de saisie
+   25       0F04     hh=0F04
+   26       0F05     hl=0F05
+   27       0F06     mode=0F06            / 0 examen, 1 rangement, 2 plage
+   28       0F07     have=0F07            / 1 si des chiffres ont ete saisis
+   29       0F08     ex=0F08              / 1 si un examen simple est en attente
+   30       0F09     first=0F09           / 1 pour le premier octet d'une plage
+   31       0F0A     ch=0F0A              / dernier caractere lu
+   32       0F0B     tmp=0F0B
+   33       0F0C     ptmp=0F0C
+   34       0F0D     ntmp=0F0D
+   35       0F0E     hb=0F0E
+   36                   
+   37                   / ---- macros ----
+   38                   define jeq k,tgt     / saute a tgt si ch = k
+   39                           clc
+   40                           lda ch
+   41                           adc (-k)
+   42                           snz
+   43                           jmp tgt
+   44                   termin
+   45                   
+   46                   define inc16 hi,lo   / (hi:lo) <- (hi:lo) + 1
+   47                           lda lo
+   48                           inc
+   49                           sta lo
+   50                           lda hi
+   51                           adc (0)
+   52                           sta hi
+   53                   termin
+   54                   
+   55                   define shl1          / hexv <- hexv * 2
+   56                           lda hl
+   57                           clc ral
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 2
+
+
+   58                           sta hl
+   59                           lda hh
+   60                           ral
+   61                           sta hh
+   62                   termin
+   63                   
+   64                   / ======================================================================
+   65       0000     0/
+   66 000 024A     boot,   lda (03)             / 6850 master reset
+   67 002 2FF0             sta uartsr
+   68 004 024B     	lda (15)             / CR = 15 : divide by 16, 8 bits, no parity, 1 stop 
+   69 006 2FF0     	sta uartsr
+   70 008 024C             lda (0)
+   71 00A 2F00             sta xh
+   72 00C 2F01             sta xl
+   73 00E 2F02             sta sh
+   74 010 2F03             sta sl
+   75 012 C20A     prompt, jsr crlf             / reset ou ESC : affiche '\' puis nouvelle ligne
+   76 014 024D             lda (5C)             / '\'
+   77 016 C216             jsr putc
+   78 018 C20A     newl,   jsr crlf             / nouvelle ligne (apres CR) : pas de '\'
+   79 01A 024C             lda (0)
+   80 01C 2F06             sta mode
+   81 01E 2F07             sta have
+   82 020 2F04             sta hh
+   83 022 2F05             sta hl
+   84 024 2F08             sta ex
+   85 026 C22A     next,   jsr getc
+   86                           jeq 0D,docr
+      028 E400
+      02A 0F0A
+      02C 424E
+      02E F900
+      030 80C6
+   87 032 0F0A             lda ch
+   88 034 C216             jsr putc             / echo
+   89                           jeq 1B,prompt        / ESC
+      036 E400
+      038 0F0A
+      03A 424F
+      03C F900
+      03E 8012
+   90                           jeq 2E,dot           / '.'
+      040 E400
+      042 0F0A
+      044 4250
+      046 F900
+      048 80AE
+   91                           jeq 3A,colon         / ':'
+      04A E400
+      04C 0F0A
+      04E 4251
+      050 F900
+      052 80B6
+   92                           jeq 52,run           / 'R'
+      054 E400
+      056 0F0A
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 3
+
+
+      058 4252
+      05A F900
+      05C 80C2
+   93                           jeq 20,space
+      05E E400
+      060 0F0A
+      062 4253
+      064 F900
+      066 80BE
+   94 068 C19A             jsr hexd             / chiffre hexa ? C=1 si oui, A = valeur
+   95 06A F200             skc
+   96 06C 8026             jmp next             / caractere ignore
+   97 06E 2F0B             sta tmp
+   98                           shl1
+      070 0F05
+      072 E420
+      074 2F05
+      076 0F04
+      078 E020
+      07A 2F04
+   99                           shl1
+      07C 0F05
+      07E E420
+      080 2F05
+      082 0F04
+      084 E020
+      086 2F04
+  100                           shl1
+      088 0F05
+      08A E420
+      08C 2F05
+      08E 0F04
+      090 E020
+      092 2F04
+  101                           shl1
+      094 0F05
+      096 E420
+      098 2F05
+      09A 0F04
+      09C E020
+      09E 2F04
+  102 0A0 0F05             lda hl
+  103 0A2 E400             clc
+  104 0A4 4F0B             adc tmp
+  105 0A6 2F05             sta hl
+  106 0A8 0254             lda (1)
+  107 0AA 2F07             sta have
+  108 0AC 8026             jmp next
+  109                   
+  110 0AE C0E0     dot,    jsr fin
+  111 0B0 0255             lda (2)
+  112 0B2 2F06             sta mode
+  113 0B4 8026             jmp next
+  114 0B6 C0E0     colon,  jsr fin
+  115 0B8 0254             lda (1)
+  116 0BA 2F06             sta mode
+  117 0BC 8026             jmp next
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 4
+
+
+  118 0BE C0E0     space,  jsr fin
+  119 0C0 8026             jmp next
+  120 0C2 C0E0     run,    jsr fin
+  121 0C4 9F00             jmp i xamp           / saute a l'adresse XAMP (octet haut: 4 bits utiles)
+  122                   
+  123 0C6 C0E0     docr,   jsr fin
+  124 0C8 0F06             lda mode
+  125 0CA F900             snz
+  126 0CC 80D0             jmp dm0
+  127 0CE 8018             jmp newl
+  128 0D0 0F08     dm0,    lda ex
+  129 0D2 F900             snz
+  130 0D4 8018             jmp newl
+  131 0D6 C20A             jsr crlf
+  132 0D8 C18A             jsr paddr
+  133 0DA 1F00             lda i xamp
+  134 0DC C1D6             jsr phex2
+  135 0DE 8018             jmp newl
+  136                   
+  137                   / ---- fin : termine l'element saisi selon le mode ----
+  138 0E0 0000     fin,    0
+  139 0E2 0F07             lda have
+  140 0E4 F900             snz
+  141 0E6 90E0             jmp i fin            / rien de saisi
+  142 0E8 0F04             lda hh               / hh <- hh & 0F
+  143 0EA E200             cma
+  144 0EC 6256             nor (0F0)
+  145 0EE 2F04             sta hh
+  146 0F0 0F06             lda mode
+  147 0F2 F900             snz
+  148 0F4 8100             jmp fin0
+  149 0F6 E400             clc
+  150 0F8 4257             adc (-1)
+  151 0FA F900             snz
+  152 0FC 8112             jmp fin1
+  153 0FE 8124             jmp fin2
+  154 100 0F04     fin0,   lda hh
+  155 102 2F00             sta xh
+  156 104 2F02             sta sh
+  157 106 0F05             lda hl
+  158 108 2F01             sta xl
+  159 10A 2F03             sta sl
+  160 10C 0254             lda (1)
+  161 10E 2F08             sta ex
+  162 110 816E             jmp fdone
+  163 112 0F05     fin1,   lda hl
+  164 114 3F02             sta i stp
+  165                           inc16 sh,sl
+      116 0F03
+      118 E080
+      11A 2F03
+      11C 0F02
+      11E 424C
+      120 2F02
+  166 122 816E             jmp fdone
+  167 124 0254     fin2,   lda (1)
+  168 126 2F09             sta first
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 5
+
+
+  169 128 0F09     r2loop, lda first
+  170 12A F900             snz
+  171 12C 8130             jmp chk8
+  172 12E 813C             jmp hdr
+  173 130 0F01     chk8,   lda xl
+  174 132 E200             cma
+  175 134 6258             nor (0F8)            / A = xl & 7
+  176 136 F900             snz
+  177 138 813C             jmp hdr
+  178 13A 8140             jmp body
+  179 13C C20A     hdr,    jsr crlf
+  180 13E C18A             jsr paddr
+  181 140 0259     body,   lda (20)
+  182 142 C216             jsr putc
+  183 144 1F00             lda i xamp
+  184 146 C1D6             jsr phex2
+  185 148 024C             lda (0)
+  186 14A 2F09             sta first
+  187 14C C178             jsr cmpge            / C=1 si xamp >= hexv
+  188 14E F200             skc
+  189 150 8160             jmp r2inc
+  190                           inc16 xh,xl          / la suite (.YYY) repart apres le dernier octet
+      152 0F01
+      154 E080
+      156 2F01
+      158 0F00
+      15A 424C
+      15C 2F00
+  191 15E 816E             jmp fdone
+  192                   r2inc,  inc16 xh,xl
+      160 0F01
+      162 E080
+      164 2F01
+      166 0F00
+      168 424C
+      16A 2F00
+  193 16C 8128             jmp r2loop
+  194 16E 024C     fdone,  lda (0)
+  195 170 2F07             sta have
+  196 172 2F04             sta hh
+  197 174 2F05             sta hl
+  198 176 90E0             jmp i fin
+  199                   
+  200                   / ---- cmpge : C=1 si xamp >= hexv (16 bits non signes) ----
+  201 178 0000     cmpge,  0
+  202 17A 0F05             lda hl
+  203 17C E200             cma
+  204 17E E500             sec
+  205 180 4F01             adc xl
+  206 182 0F04             lda hh
+  207 184 E200             cma
+  208 186 4F00             adc xh
+  209 188 9178             jmp i cmpge
+  210                   
+  211                   / ---- paddr : affiche "XXXX:" ----
+  212 18A 0000     paddr,  0
+  213 18C 0F00             lda xh
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 6
+
+
+  214 18E C1D6             jsr phex2
+  215 190 0F01             lda xl
+  216 192 C1D6             jsr phex2
+  217 194 025A             lda (3A)
+  218 196 C216             jsr putc
+  219 198 918A             jmp i paddr
+  220                   
+  221                   / ---- hexd : ch -> chiffre ; C=1 valide, A = valeur ----
+  222 19A 0000     hexd,   0
+  223 19C E400             clc
+  224 19E 0F0A             lda ch
+  225 1A0 425B             adc (-30)
+  226 1A2 F200             skc
+  227 1A4 81D2             jmp hbad
+  228 1A6 2F0B             sta tmp
+  229 1A8 E400             clc
+  230 1AA 425C             adc (-0A)
+  231 1AC F200             skc
+  232 1AE 81CC             jmp hdig
+  233 1B0 0F0B             lda tmp
+  234 1B2 E400             clc
+  235 1B4 425D             adc (-11)
+  236 1B6 F200             skc
+  237 1B8 81D2             jmp hbad
+  238 1BA 0F0B             lda tmp
+  239 1BC E400             clc
+  240 1BE 425E             adc (-17)
+  241 1C0 F300             snc
+  242 1C2 81D2             jmp hbad
+  243 1C4 0F0B             lda tmp
+  244 1C6 E400             clc
+  245 1C8 425F             adc (-7)
+  246 1CA 919A             jmp i hexd           / C=1 ici
+  247 1CC 0F0B     hdig,   lda tmp
+  248 1CE E500             sec
+  249 1D0 919A             jmp i hexd
+  250 1D2 E400     hbad,   clc
+  251 1D4 919A             jmp i hexd
+  252                   
+  253                   / ---- phex2 : affiche A en 2 chiffres hexa ----
+  254 1D6 0000     phex2,  0
+  255 1D8 2F0E             sta hb
+  256 1DA E440             clc rar
+  257 1DC E440             clc rar
+  258 1DE E440             clc rar
+  259 1E0 E440             clc rar
+  260 1E2 C1EE             jsr nib2a
+  261 1E4 C216             jsr putc
+  262 1E6 0F0E             lda hb
+  263 1E8 C1EE             jsr nib2a
+  264 1EA C216             jsr putc
+  265 1EC 91D6             jmp i phex2
+  266                   
+  267                   / ---- nib2a : A (4 bits bas) -> caractere ASCII ----
+  268 1EE 0000     nib2a,  0
+  269 1F0 E200             cma
+  270 1F2 6256             nor (0F0)            / A & 0F
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 7
+
+
+  271 1F4 E400             clc
+  272 1F6 4260             adc (30)
+  273 1F8 2F0D             sta ntmp
+  274 1FA E400             clc
+  275 1FC 4251             adc (-3A)            / C=1 si >= '3A'
+  276 1FE 0F0D             lda ntmp
+  277 200 F200             skc
+  278 202 91EE             jmp i nib2a          / C=0 : chiffre 0-9
+  279 204 E400             clc
+  280 206 4261             adc (7)
+  281 208 91EE             jmp i nib2a
+  282                   
+  283                   / ---- E/S ----
+  284 20A 0000     crlf,   0
+  285 20C 0262             lda (0D)
+  286 20E C216             jsr putc
+  287 210 0263             lda (0A)
+  288 212 C216             jsr putc
+  289 214 920A             jmp i crlf
+  290                   
+  291 216 0000     putc,   0
+  292 218 2F0C             sta ptmp
+  293 21A 0FF0     pw,     lda uartsr
+  294 21C E040             rar
+  295 21E E040             rar
+  296 220 F200             skc
+  297 222 821A             jmp pw
+  298 224 0F0C             lda ptmp
+  299 226 2FF1             sta uartdr
+  300 228 9216             jmp i putc
+  301                   
+  302 22A 0000     getc,   0                    / rend le caractere (majuscule) dans A et ch
+  303 22C 0FF0     gw,     lda uartsr
+  304 22E E040             rar
+  305 230 F200             skc
+  306 232 822C             jmp gw
+  307 234 0FF1             lda uartdr
+  308 236 2F0A             sta ch
+  309 238 E400             clc
+  310 23A 4264             adc (-61)            / C=1 si >= 'a'
+  311 23C 0F0A             lda ch
+  312 23E F200             skc
+  313 240 922A             jmp i getc
+  314 242 E400             clc
+  315 244 4253             adc (-20)
+  316 246 2F0A             sta ch
+  317 248 922A             jmp i getc
+      24A 0003
+      24B 0015
+      24C 0000
+      24D 005C
+      24E 00F3
+      24F 00E5
+      250 00D2
+      251 00C6
+      252 00AE
+      253 00E0
+
+      / CMON : moniteur type Wozmon pour CPU8 (Didier / cpu8asm)          Page 8
+
+
+      254 0001
+      255 0002
+      256 00F0
+      257 00FF
+      258 00F8
+      259 0020
+      25A 003A
+      25B 00D0
+      25C 00F6
+      25D 00EF
+      25E 00E9
+      25F 00F9
+      260 0030
+      261 0007
+      262 000D
+      263 000A
+      264 009F
+
+      No detected errors

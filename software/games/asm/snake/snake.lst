@@ -1,0 +1,994 @@
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 1
+
+
+    1                   / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8asm
+    2                   / Touches : W A S D pour tourner, + et - pour la vitesse, Q pour quitter.
+    3                   / Charge en 260 (apres le moniteur) ; lancement : 260R
+    4                   / RAM : variables 0E00-0E3F, corps du serpent 0800 (x) et 0900 (y), carte 0A00.
+    5                   / Terrain 16x16, une case = 2 caracteres.
+    6                   
+    7       0FF0     uartsr=0FF0
+    8       0FF1     uartdr=0FF1
+    9       0080     dflt=80              / vitesse au demarrage (spd) : plus petit = plus rapide
+   10                   
+   11       0E00     pp=0E00              / pointeur de travail (2 octets)
+   12       0E00     pph=0E00
+   13       0E01     ppl=0E01
+   14       0E02     hx=0E02
+   15       0E03     hy=0E03
+   16       0E04     dx=0E04
+   17       0E05     dy=0E05
+   18       0E06     ldx=0E06
+   19       0E07     ldy=0E07
+   20       0E08     ndx=0E08
+   21       0E09     ndy=0E09
+   22       0E0A     nx=0E0A
+   23       0E0B     ny=0E0B
+   24       0E0C     fx=0E0C
+   25       0E0D     fy=0E0D
+   26       0E0E     hd=0E0E
+   27       0E0F     tl=0E0F
+   28       0E10     score=0E10
+   29       0E11     rnd=0E11
+   30       0E12     cnt=0E12
+   31       0E13     eat=0E13
+   32       0E14     gx=0E14
+   33       0E15     gy=0E15
+   34       0E16     gr=0E16
+   35       0E17     gc=0E17
+   36       0E18     dch=0E18
+   37       0E19     ch=0E19
+   38       0E1A     ptmp=0E1A
+   39       0E1B     pv=0E1B
+   40       0E1C     pz=0E1C
+   41       0E1D     lastf=0E1D
+   42       0E1E     mdv=0E1E
+   43       0E1F     t1=0E1F
+   44       0E20     t2=0E20
+   45       0E21     dc=0E21
+   46       0E22     dd=0E22
+   47       0E23     spd=0E23             / vitesse (8..F8 par pas de 8) : + accelere, - ralentit
+   48       0E24     dm=0E24
+   49                   
+   50                   define jeq k,tgt     / saute a tgt si ch = k
+   51                           clc
+   52                           lda ch
+   53                           add (-k)
+   54                           snz
+   55                           jmp tgt
+   56                   termin
+   57                   
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 2
+
+
+   58                   define mkp hi,idx    / pp <- hi:idx
+   59                           lda (hi)
+   60                           sta pph
+   61                           lda idx
+   62                           sta ppl
+   63                   termin
+   64                   
+   65       0260     260/
+   66 260 07B2             lda (dflt)
+   67 262 2E23             sta spd
+   68 264 C71E     go,     jsr csi
+   69 266 C72A             jsr pmsg
+   70 268 0032             ASCIZ "2J"
+      269 004A
+      26A 0000
+   71 26B C71E             jsr csi
+   72 26D C72A             jsr pmsg
+   73 26F 003F             ASCIZ "?25l"
+      270 0032
+      271 0035
+      272 006C
+      273 0000
+   74 274 07B3             lda (8)
+   75 276 2E16             sta gr
+   76 278 07B4             lda (6)
+   77 27A 2E17             sta gc
+   78 27C C708             jsr gotoxy
+   79 27E C72A             jsr pmsg
+   80 280 0053             ASCIZ "SNAKE CPU8   W A S D = diriger, Q = quitter"
+      281 004E
+      282 0041
+      283 004B
+      284 0045
+      285 0020
+      286 0043
+      287 0050
+      288 0055
+      289 0038
+      28A 0020
+      28B 0020
+      28C 0020
+      28D 0057
+      28E 0020
+      28F 0041
+      290 0020
+      291 0053
+      292 0020
+      293 0044
+      294 0020
+      295 003D
+      296 0020
+      297 0064
+      298 0069
+      299 0072
+      29A 0069
+      29B 0067
+      29C 0065
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 3
+
+
+      29D 0072
+      29E 002C
+      29F 0020
+      2A0 0051
+      2A1 0020
+      2A2 003D
+      2A3 0020
+      2A4 0071
+      2A5 0075
+      2A6 0069
+      2A7 0074
+      2A8 0074
+      2A9 0065
+      2AA 0072
+      2AB 0000
+   81 2AC 07B5             lda (0A)
+   82 2AE 2E16             sta gr
+   83 2B0 07B4             lda (6)
+   84 2B2 2E17             sta gc
+   85 2B4 C708             jsr gotoxy
+   86 2B6 C72A             jsr pmsg
+   87 2B8 0055             ASCIZ "Une touche pour commencer"
+      2B9 006E
+      2BA 0065
+      2BB 0020
+      2BC 0074
+      2BD 006F
+      2BE 0075
+      2BF 0063
+      2C0 0068
+      2C1 0065
+      2C2 0020
+      2C3 0070
+      2C4 006F
+      2C5 0075
+      2C6 0072
+      2C7 0020
+      2C8 0063
+      2C9 006F
+      2CA 006D
+      2CB 006D
+      2CC 0065
+      2CD 006E
+      2CE 0063
+      2CF 0065
+      2D0 0072
+      2D1 0000
+   88 2D2 07B6             lda (0C)
+   89 2D4 2E16             sta gr
+   90 2D6 07B4             lda (6)
+   91 2D8 2E17             sta gc
+   92 2DA C708             jsr gotoxy
+   93 2DC C72A             jsr pmsg
+   94 2DE 002B             ASCIZ "+ / - = vitesse"
+      2DF 0020
+      2E0 002F
+      2E1 0020
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 4
+
+
+      2E2 002D
+      2E3 0020
+      2E4 003D
+      2E5 0020
+      2E6 0076
+      2E7 0069
+      2E8 0074
+      2E9 0065
+      2EA 0073
+      2EB 0073
+      2EC 0065
+      2ED 0000
+   95 2EE 0E12     tw,     lda cnt
+   96 2F0 E080             inc
+   97 2F2 2E12             sta cnt
+   98 2F4 C58C             jsr getk
+   99 2F6 F900             snz
+  100 2F8 82EE             jmp tw
+  101                           jeq 51,quit
+      2FA E400
+      2FC 0E19
+      2FE 47B7
+      300 F900
+      302 84BD
+  102 304 C71E             jsr csi
+  103 306 C72A             jsr pmsg
+  104 308 0032             ASCIZ "2J"
+      309 004A
+      30A 0000
+  105 30B C67D             jsr bord
+  106 30D C5FA             jsr zmap
+  107 30F 07B8             lda (0FF)
+  108 311 2E0E             sta hd
+  109 313 07B9             lda (0)
+  110 315 2E0F             sta tl
+  111 317 2E10             sta score
+  112 319 2E05             sta dy
+  113 31B 2E07             sta ldy
+  114 31D 07BA             lda (1)
+  115 31F 2E04             sta dx
+  116 321 2E06             sta ldx
+  117 323 07B3             lda (8)
+  118 325 2E03             sta hy
+  119 327 07BB             lda (5)
+  120 329 2E02             sta hx
+  121 32B 07BC             lda (3)
+  122 32D 2E20             sta t2
+  123 32F C5B2     in1,    jsr place
+  124 331 0E02             lda hx
+  125 333 2E14             sta gx
+  126 335 0E03             lda hy
+  127 337 2E15             sta gy
+  128 339 07BD             lda (6F)
+  129 33B C6E6             jsr drawc
+  130 33D 0E02             lda hx
+  131 33F E080             inc
+  132 341 2E02             sta hx
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 5
+
+
+  133 343 0E20             lda t2
+  134 345 E400             clc
+  135 347 47B8             add (-1)
+  136 349 2E20             sta t2
+  137 34B F800             skz
+  138 34D 832F             jmp in1
+  139 34F 0E02             lda hx
+  140 351 E400             clc
+  141 353 47B8             add (-1)
+  142 355 2E02             sta hx
+  143 357 0E02             lda hx
+  144 359 2E14             sta gx
+  145 35B 0E03             lda hy
+  146 35D 2E15             sta gy
+  147 35F 07BE             lda (40)
+  148 361 C6E6             jsr drawc
+  149 363 C662             jsr showsc
+  150 365 C614             jsr food
+  151 367 8423             jmp wait
+  152                   
+  153                   / ---- un pas de jeu ----
+  154 369 0E04     loop,   lda dx
+  155 36B 2E06             sta ldx
+  156 36D 0E05             lda dy
+  157 36F 2E07             sta ldy
+  158 371 E400             clc
+  159 373 0E02             lda hx
+  160 375 4E04             add dx
+  161 377 2E0A             sta nx
+  162 379 E400             clc
+  163 37B 0E03             lda hy
+  164 37D 4E05             add dy
+  165 37F 2E0B             sta ny
+  166 381 0E0A             lda nx               / mur ? (coordonnee hors 0..15)
+  167 383 E200             cma
+  168 385 67BF             nor (0F)
+  169 387 F800             skz
+  170 389 8463             jmp dead
+  171 38B 0E0B             lda ny
+  172 38D E200             cma
+  173 38F 67BF             nor (0F)
+  174 391 F800             skz
+  175 393 8463             jmp dead
+  176 395 07B9             lda (0)              / pomme mangee ?
+  177 397 2E13             sta eat
+  178 399 0E0C             lda fx
+  179 39B E200             cma
+  180 39D E500             sec
+  181 39F 4E0A             add nx
+  182 3A1 2E1F             sta t1
+  183 3A3 0E0D             lda fy
+  184 3A5 E200             cma
+  185 3A7 E500             sec
+  186 3A9 4E0B             add ny
+  187 3AB 6E1F             nor t1
+  188 3AD E200             cma
+  189 3AF F800             skz
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 6
+
+
+  190 3B1 83B9             jmp noeat
+  191 3B3 07BA             lda (1)
+  192 3B5 2E13             sta eat
+  193 3B7 83E1             jmp chk
+  194                   noeat,  mkp 8,tl             / on efface la queue
+      3B9 07B3
+      3BB 2E00
+      3BD 0E0F
+      3BF 2E01
+  195 3C1 1E00             lda i pp
+  196 3C3 2E14             sta gx
+  197                           mkp 9,tl
+      3C5 07C0
+      3C7 2E00
+      3C9 0E0F
+      3CB 2E01
+  198 3CD 1E00             lda i pp
+  199 3CF 2E15             sta gy
+  200 3D1 C5E2             jsr mapp
+  201 3D3 07B9             lda (0)
+  202 3D5 3E00             sta i pp
+  203 3D7 07C1             lda (20)
+  204 3D9 C6E6             jsr drawc
+  205 3DB 0E0F             lda tl
+  206 3DD E080             inc
+  207 3DF 2E0F             sta tl
+  208 3E1 0E0A     chk,    lda nx               / collision avec le corps ?
+  209 3E3 2E14             sta gx
+  210 3E5 0E0B             lda ny
+  211 3E7 2E15             sta gy
+  212 3E9 C5E2             jsr mapp
+  213 3EB 1E00             lda i pp
+  214 3ED F800             skz
+  215 3EF 8463             jmp dead
+  216 3F1 0E02             lda hx               / l'ancienne tete devient corps
+  217 3F3 2E14             sta gx
+  218 3F5 0E03             lda hy
+  219 3F7 2E15             sta gy
+  220 3F9 07BD             lda (6F)
+  221 3FB C6E6             jsr drawc
+  222 3FD 0E0A             lda nx
+  223 3FF 2E02             sta hx
+  224 401 0E0B             lda ny
+  225 403 2E03             sta hy
+  226 405 C5B2             jsr place
+  227 407 0E02             lda hx
+  228 409 2E14             sta gx
+  229 40B 0E03             lda hy
+  230 40D 2E15             sta gy
+  231 40F 07BE             lda (40)
+  232 411 C6E6             jsr drawc
+  233 413 0E13             lda eat
+  234 415 F900             snz
+  235 417 8423             jmp wait
+  236 419 0E10             lda score
+  237 41B E080             inc
+  238 41D 2E10             sta score
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 7
+
+
+  239 41F C662             jsr showsc
+  240 421 C614             jsr food
+  241 423 07C2     wait,   lda (4)              / attente (4 x spd x 256 tours), avec lecture du clavier
+  242 425 2E24             sta dm
+  243 427 0E23     dl0,    lda spd
+  244 429 2E21             sta dc
+  245 42B 07B9     dl1,    lda (0)
+  246 42D 2E22             sta dd
+  247 42F 0E12     dl2,    lda cnt
+  248 431 E080             inc
+  249 433 2E12             sta cnt
+  250 435 C58C             jsr getk
+  251 437 F900             snz
+  252 439 843D             jmp dl3
+  253 43B C4D2             jsr keyh
+  254 43D 0E22     dl3,    lda dd
+  255 43F E400             clc
+  256 441 47B8             add (-1)
+  257 443 2E22             sta dd
+  258 445 F800             skz
+  259 447 842F             jmp dl2
+  260 449 0E21             lda dc
+  261 44B E400             clc
+  262 44D 47B8             add (-1)
+  263 44F 2E21             sta dc
+  264 451 F800             skz
+  265 453 842B             jmp dl1
+  266 455 0E24             lda dm
+  267 457 E400             clc
+  268 459 47B8             add (-1)
+  269 45B 2E24             sta dm
+  270 45D F800             skz
+  271 45F 8427             jmp dl0
+  272 461 8369             jmp loop
+  273                   
+  274 463 07B5     dead,   lda (0A)
+  275 465 2E16             sta gr
+  276 467 07C3             lda (0B)
+  277 469 2E17             sta gc
+  278 46B C708             jsr gotoxy
+  279 46D C72A             jsr pmsg
+  280 46F 0020             ASCIZ " GAME OVER "
+      470 0047
+      471 0041
+      472 004D
+      473 0045
+      474 0020
+      475 004F
+      476 0056
+      477 0045
+      478 0052
+      479 0020
+      47A 0000
+  281 47B C662             jsr showsc
+  282 47D 07C4             lda (16)
+  283 47F 2E16             sta gr
+  284 481 07BA             lda (1)
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 8
+
+
+  285 483 2E17             sta gc
+  286 485 C708             jsr gotoxy
+  287 487 C72A             jsr pmsg
+  288 489 0055             ASCIZ "Une touche = rejouer, Q = quitter"
+      48A 006E
+      48B 0065
+      48C 0020
+      48D 0074
+      48E 006F
+      48F 0075
+      490 0063
+      491 0068
+      492 0065
+      493 0020
+      494 003D
+      495 0020
+      496 0072
+      497 0065
+      498 006A
+      499 006F
+      49A 0075
+      49B 0065
+      49C 0072
+      49D 002C
+      49E 0020
+      49F 0051
+      4A0 0020
+      4A1 003D
+      4A2 0020
+      4A3 0071
+      4A4 0075
+      4A5 0069
+      4A6 0074
+      4A7 0074
+      4A8 0065
+      4A9 0072
+      4AA 0000
+  289 4AB C58C     dw1,    jsr getk
+  290 4AD F900             snz
+  291 4AF 84AB             jmp dw1
+  292                           jeq 51,quit
+      4B1 E400
+      4B3 0E19
+      4B5 47B7
+      4B7 F900
+      4B9 84BD
+  293 4BB 8264             jmp go
+  294                   
+  295 4BD 07C4     quit,   lda (16)
+  296 4BF 2E16             sta gr
+  297 4C1 07BA             lda (1)
+  298 4C3 2E17             sta gc
+  299 4C5 C708             jsr gotoxy
+  300 4C7 C71E             jsr csi
+  301 4C9 C72A             jsr pmsg
+  302 4CB 003F             ASCIZ "?25h"
+      4CC 0032
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as     Page 9
+
+
+      4CD 0035
+      4CE 0068
+      4CF 0000
+  303 4D0 8000             jmp 0
+  304                   
+  305                   / ---- clavier ----
+  306 4D2 0000     keyh,   0                    / A = touche (majuscule)
+  307                           jeq 51,quit
+      4D4 E400
+      4D6 0E19
+      4D8 47B7
+      4DA F900
+      4DC 84BD
+  308                           jeq 57,kw
+      4DE E400
+      4E0 0E19
+      4E2 47C5
+      4E4 F900
+      4E6 8546
+  309                           jeq 53,ks
+      4E8 E400
+      4EA 0E19
+      4EC 47C6
+      4EE F900
+      4F0 8550
+  310                           jeq 41,ka
+      4F2 E400
+      4F4 0E19
+      4F6 47C7
+      4F8 F900
+      4FA 855A
+  311                           jeq 44,kd
+      4FC E400
+      4FE 0E19
+      500 47C8
+      502 F900
+      504 8564
+  312                           jeq 2B,kf
+      506 E400
+      508 0E19
+      50A 47C9
+      50C F900
+      50E 851C
+  313                           jeq 2D,kl
+      510 E400
+      512 0E19
+      514 47CA
+      516 F900
+      518 8530
+  314 51A 94D2             jmp i keyh
+  315 51C E400     kf,     clc                  / '+' : plus vite (spd >= 10 -> spd - 8)
+  316 51E 0E23             lda spd
+  317 520 47CB             add (0F0)
+  318 522 F200             skc
+  319 524 94D2             jmp i keyh
+  320 526 0E23             lda spd
+  321 528 E400             clc
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 10
+
+
+  322 52A 47CC             add (-8)
+  323 52C 2E23             sta spd
+  324 52E 94D2             jmp i keyh
+  325 530 E400     kl,     clc                  / '-' : plus lent (spd < F0 -> spd + 8)
+  326 532 0E23             lda spd
+  327 534 47CD             add (10)
+  328 536 F200             skc
+  329 538 853C             jmp kl2
+  330 53A 94D2             jmp i keyh
+  331 53C 0E23     kl2,    lda spd
+  332 53E E400             clc
+  333 540 47B3             add (8)
+  334 542 2E23             sta spd
+  335 544 94D2             jmp i keyh
+  336 546 07B9     kw,     lda (0)
+  337 548 2E08             sta ndx
+  338 54A 07B8             lda (0FF)
+  339 54C 2E09             sta ndy
+  340 54E 856C             jmp kgo
+  341 550 07B9     ks,     lda (0)
+  342 552 2E08             sta ndx
+  343 554 07BA             lda (1)
+  344 556 2E09             sta ndy
+  345 558 856C             jmp kgo
+  346 55A 07B8     ka,     lda (0FF)
+  347 55C 2E08             sta ndx
+  348 55E 07B9             lda (0)
+  349 560 2E09             sta ndy
+  350 562 856C             jmp kgo
+  351 564 07BA     kd,     lda (1)
+  352 566 2E08             sta ndx
+  353 568 07B9             lda (0)
+  354 56A 2E09             sta ndy
+  355 56C E400     kgo,    clc                  / demi-tour interdit (par rapport au dernier pas)
+  356 56E 0E06             lda ldx
+  357 570 4E08             add ndx
+  358 572 2E1F             sta t1
+  359 574 E400             clc
+  360 576 0E07             lda ldy
+  361 578 4E09             add ndy
+  362 57A 6E1F             nor t1
+  363 57C E200             cma
+  364 57E F900             snz
+  365 580 94D2             jmp i keyh
+  366 582 0E08             lda ndx
+  367 584 2E04             sta dx
+  368 586 0E09             lda ndy
+  369 588 2E05             sta dy
+  370 58A 94D2             jmp i keyh
+  371                   
+  372 58C 0000     getk,   0                    / A = touche majuscule, ou 0 si rien
+  373 58E 0FF0             lda uartsr
+  374 590 E040             rar
+  375 592 F200             skc
+  376 594 85AE             jmp gk0
+  377 596 0FF1             lda uartdr
+  378 598 2E19             sta ch
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 11
+
+
+  379 59A E400             clc
+  380 59C 47CE             add (-61)
+  381 59E 0E19             lda ch
+  382 5A0 F200             skc
+  383 5A2 85AA             jmp gk1
+  384 5A4 E400             clc
+  385 5A6 47CF             add (-20)
+  386 5A8 2E19             sta ch
+  387 5AA 0E19     gk1,    lda ch
+  388 5AC 958C             jmp i getk
+  389 5AE 07B9     gk0,    lda (0)
+  390 5B0 958C             jmp i getk
+  391                   
+  392                   / ---- jeu ----
+  393 5B2 0000     place,  0                    / ajoute (hx,hy) a la tete du serpent
+  394 5B4 0E0E             lda hd
+  395 5B6 E080             inc
+  396 5B8 2E0E             sta hd
+  397                           mkp 8,hd
+      5BA 07B3
+      5BC 2E00
+      5BE 0E0E
+      5C0 2E01
+  398 5C2 0E02             lda hx
+  399 5C4 3E00             sta i pp
+  400                           mkp 9,hd
+      5C6 07C0
+      5C8 2E00
+      5CA 0E0E
+      5CC 2E01
+  401 5CE 0E03             lda hy
+  402 5D0 3E00             sta i pp
+  403 5D2 0E02             lda hx
+  404 5D4 2E14             sta gx
+  405 5D6 0E03             lda hy
+  406 5D8 2E15             sta gy
+  407 5DA C5E2             jsr mapp
+  408 5DC 07BA             lda (1)
+  409 5DE 3E00             sta i pp
+  410 5E0 95B2             jmp i place
+  411                   
+  412 5E2 0000     mapp,   0                    / pp <- carte(gx,gy) = 0A00 + gy*16 + gx
+  413 5E4 07B5             lda (0A)
+  414 5E6 2E00             sta pph
+  415 5E8 0E15             lda gy
+  416 5EA E420             clc ral
+  417 5EC E420             clc ral
+  418 5EE E420             clc ral
+  419 5F0 E420             clc ral
+  420 5F2 E400             clc
+  421 5F4 4E14             add gx
+  422 5F6 2E01             sta ppl
+  423 5F8 95E2             jmp i mapp
+  424                   
+  425 5FA 0000     zmap,   0
+  426 5FC 07B5             lda (0A)
+  427 5FE 2E00             sta pph
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 12
+
+
+  428 600 07B9             lda (0)
+  429 602 2E01             sta ppl
+  430 604 07B9     zm1,    lda (0)
+  431 606 3E00             sta i pp
+  432 608 0E01             lda ppl
+  433 60A E080             inc
+  434 60C 2E01             sta ppl
+  435 60E F800             skz
+  436 610 8604             jmp zm1
+  437 612 95FA             jmp i zmap
+  438                   
+  439 614 0000     food,   0
+  440 616 C638     fd1,    jsr rand
+  441 618 C656             jsr nib
+  442 61A 2E0C             sta fx
+  443 61C C638             jsr rand
+  444 61E C656             jsr nib
+  445 620 2E0D             sta fy
+  446 622 0E0C             lda fx
+  447 624 2E14             sta gx
+  448 626 0E0D             lda fy
+  449 628 2E15             sta gy
+  450 62A C5E2             jsr mapp
+  451 62C 1E00             lda i pp
+  452 62E F800             skz
+  453 630 8616             jmp fd1
+  454 632 07D0             lda (2A)
+  455 634 C6E6             jsr drawc
+  456 636 9614             jmp i food
+  457                   
+  458 638 0000     rand,   0                    / rnd <- 5*rnd + cnt + 1
+  459 63A 0E11             lda rnd
+  460 63C E400             clc
+  461 63E 4E11             add rnd
+  462 640 E400             clc
+  463 642 4E11             add rnd
+  464 644 E400             clc
+  465 646 4E11             add rnd
+  466 648 E400             clc
+  467 64A 4E11             add rnd
+  468 64C E400             clc
+  469 64E 4E12             add cnt
+  470 650 E080             inc
+  471 652 2E11             sta rnd
+  472 654 9638             jmp i rand
+  473                   
+  474 656 0000     nib,    0                    / A <- A >> 4
+  475 658 E440             clc rar
+  476 65A E440             clc rar
+  477 65C E440             clc rar
+  478 65E E440             clc rar
+  479 660 9656             jmp i nib
+  480                   
+  481 662 0000     showsc, 0
+  482 664 07D1             lda (14)
+  483 666 2E16             sta gr
+  484 668 07BA             lda (1)
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 13
+
+
+  485 66A 2E17             sta gc
+  486 66C C708             jsr gotoxy
+  487 66E C72A             jsr pmsg
+  488 670 0053             ASCIZ "SCORE "
+      671 0043
+      672 004F
+      673 0052
+      674 0045
+      675 0020
+      676 0000
+  489 677 0E10             lda score
+  490 679 C746             jsr pdec
+  491 67B 9662             jmp i showsc
+  492                   
+  493 67D 0000     bord,   0                    / cadre 36x18
+  494 67F 07BA             lda (1)
+  495 681 2E16             sta gr
+  496 683 07BA     bo1,    lda (1)
+  497 685 2E17             sta gc
+  498 687 C708             jsr gotoxy
+  499 689 0E16             lda gr
+  500 68B E400             clc
+  501 68D 47B8             add (-1)
+  502 68F F900             snz
+  503 691 86AF             jmp bo2
+  504 693 0E16             lda gr
+  505 695 E400             clc
+  506 697 47D2             add (-12)
+  507 699 F900             snz
+  508 69B 86AF             jmp bo2
+  509 69D C72A             jsr pmsg
+  510 69F 0023             ASCIZ "##"
+      6A0 0023
+      6A1 0000
+  511 6A2 07D3             lda (23)
+  512 6A4 2E17             sta gc
+  513 6A6 C708             jsr gotoxy
+  514 6A8 C72A             jsr pmsg
+  515 6AA 0023             ASCIZ "##"
+      6AB 0023
+      6AC 0000
+  516 6AD 86D6             jmp bo3
+  517 6AF C72A     bo2,    jsr pmsg
+  518 6B1 0023             ASCIZ "####################################"
+      6B2 0023
+      6B3 0023
+      6B4 0023
+      6B5 0023
+      6B6 0023
+      6B7 0023
+      6B8 0023
+      6B9 0023
+      6BA 0023
+      6BB 0023
+      6BC 0023
+      6BD 0023
+      6BE 0023
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 14
+
+
+      6BF 0023
+      6C0 0023
+      6C1 0023
+      6C2 0023
+      6C3 0023
+      6C4 0023
+      6C5 0023
+      6C6 0023
+      6C7 0023
+      6C8 0023
+      6C9 0023
+      6CA 0023
+      6CB 0023
+      6CC 0023
+      6CD 0023
+      6CE 0023
+      6CF 0023
+      6D0 0023
+      6D1 0023
+      6D2 0023
+      6D3 0023
+      6D4 0023
+      6D5 0000
+  519 6D6 0E16     bo3,    lda gr
+  520 6D8 E080             inc
+  521 6DA 2E16             sta gr
+  522 6DC E400             clc
+  523 6DE 47D4             add (-13)
+  524 6E0 F800             skz
+  525 6E2 8683             jmp bo1
+  526 6E4 967D             jmp i bord
+  527                   
+  528 6E6 0000     drawc,  0                    / affiche A deux fois en case (gx,gy)
+  529 6E8 2E18             sta dch
+  530 6EA E400             clc
+  531 6EC 0E15             lda gy
+  532 6EE 47D5             add (2)
+  533 6F0 2E16             sta gr
+  534 6F2 0E14             lda gx
+  535 6F4 E420             clc ral
+  536 6F6 E400             clc
+  537 6F8 47BC             add (3)
+  538 6FA 2E17             sta gc
+  539 6FC C708             jsr gotoxy
+  540 6FE 0E18             lda dch
+  541 700 C79E             jsr putc
+  542 702 0E18             lda dch
+  543 704 C79E             jsr putc
+  544 706 96E6             jmp i drawc
+  545                   
+  546                   / ---- terminal ----
+  547 708 0000     gotoxy, 0                    / ESC [ gr ; gc H
+  548 70A C71E             jsr csi
+  549 70C 0E16             lda gr
+  550 70E C746             jsr pdec
+  551 710 07D6             lda (3B)
+  552 712 C79E             jsr putc
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 15
+
+
+  553 714 0E17             lda gc
+  554 716 C746             jsr pdec
+  555 718 07D7             lda (48)
+  556 71A C79E             jsr putc
+  557 71C 9708             jmp i gotoxy
+  558                   
+  559 71E 0000     csi,    0                    / envoie ESC [
+  560 720 07D8             lda (1B)
+  561 722 C79E             jsr putc
+  562 724 07D9             lda (5B)
+  563 726 C79E             jsr putc
+  564 728 971E             jmp i csi
+  565                   
+  566 72A 0000     pmsg,   0                    / affiche la chaine ASCIZ qui suit le JSR
+  567 72C 172A     pm1,    lda i pmsg
+  568 72E 2E1A             sta ptmp
+  569 730 072B             lda pmsg+1
+  570 732 E080             inc
+  571 734 272B             sta pmsg+1
+  572 736 072A             lda pmsg
+  573 738 47B9             add (0)
+  574 73A 272A             sta pmsg
+  575 73C 0E1A             lda ptmp
+  576 73E F900             snz
+  577 740 972A             jmp i pmsg
+  578 742 C79E             jsr putc
+  579 744 872C             jmp pm1
+  580                   
+  581 746 0000     pdec,   0                    / A en decimal, sans zeros de tete
+  582 748 2E1B             sta pv
+  583 74A 07B9             lda (0)
+  584 74C 2E1C             sta pz
+  585 74E 2E1D             sta lastf
+  586 750 07DA             lda (-64)
+  587 752 2E1E             sta mdv
+  588 754 C768             jsr pdg
+  589 756 07DB             lda (-0A)
+  590 758 2E1E             sta mdv
+  591 75A C768             jsr pdg
+  592 75C 07BA             lda (1)
+  593 75E 2E1D             sta lastf
+  594 760 07B8             lda (-1)
+  595 762 2E1E             sta mdv
+  596 764 C768             jsr pdg
+  597 766 9746             jmp i pdec
+  598 768 0000     pdg,    0
+  599 76A 07B9             lda (0)
+  600 76C 2E1F             sta t1
+  601 76E E400     pg1,    clc
+  602 770 0E1B             lda pv
+  603 772 4E1E             add mdv
+  604 774 F200             skc
+  605 776 8782             jmp pg2
+  606 778 2E1B             sta pv
+  607 77A 0E1F             lda t1
+  608 77C E080             inc
+  609 77E 2E1F             sta t1
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 16
+
+
+  610 780 876E             jmp pg1
+  611 782 0E1F     pg2,    lda t1
+  612 784 6E1C             nor pz
+  613 786 E200             cma
+  614 788 6E1D             nor lastf
+  615 78A E200             cma
+  616 78C F900             snz
+  617 78E 9768             jmp i pdg
+  618 790 07BA             lda (1)
+  619 792 2E1C             sta pz
+  620 794 E400             clc
+  621 796 0E1F             lda t1
+  622 798 47DC             add (30)
+  623 79A C79E             jsr putc
+  624 79C 9768             jmp i pdg
+  625                   
+  626 79E 0000     putc,   0
+  627 7A0 2E1A             sta ptmp
+  628 7A2 0FF0     pw,     lda uartsr
+  629 7A4 E040             rar
+  630 7A6 E040             rar
+  631 7A8 F200             skc
+  632 7AA 87A2             jmp pw
+  633 7AC 0E1A             lda ptmp
+  634 7AE 2FF1             sta uartdr
+  635 7B0 979E             jmp i putc
+      7B2 0080
+      7B3 0008
+      7B4 0006
+      7B5 000A
+      7B6 000C
+      7B7 00AF
+      7B8 00FF
+      7B9 0000
+      7BA 0001
+      7BB 0005
+      7BC 0003
+      7BD 006F
+      7BE 0040
+      7BF 000F
+      7C0 0009
+      7C1 0020
+      7C2 0004
+      7C3 000B
+      7C4 0016
+      7C5 00A9
+      7C6 00AD
+      7C7 00BF
+      7C8 00BC
+      7C9 00D5
+      7CA 00D3
+      7CB 00F0
+      7CC 00F8
+      7CD 0010
+      7CE 009F
+      7CF 00E0
+      7D0 002A
+
+      / SNAKE pour CPU8 (terminal ANSI, 9600 8N1)  -  Didier / cpu8as    Page 17
+
+
+      7D1 0014
+      7D2 00EE
+      7D3 0023
+      7D4 00ED
+      7D5 0002
+      7D6 003B
+      7D7 0048
+      7D8 001B
+      7D9 005B
+      7DA 009C
+      7DB 00F6
+      7DC 0030
+
+      No detected errors

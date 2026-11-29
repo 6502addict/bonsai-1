@@ -1,0 +1,322 @@
+/* PLM8ARGS: -o 300 -I ../../../includes */
+/* SNAKE for the cpu8, in PLM8 (a rewrite of snake.asm)
+ *
+ * It talks to an ANSI terminal (ESC [ row ; col H) over the serial line, 9600 8N1.
+ *   W A S D  turn        + -  faster, slower        Q  quit
+ *
+ * The field is 16 x 16, one cell is 2 characters.  RAM used (the program is
+ * loaded at 300 and is about 2.3K long, so these two pages are above it) :
+ *   0D00  the ring : the position of each part of the body, x * 16 + y
+ *   0E00  the map : one byte per cell (x * 16 + y), 1 where the snake is
+ * The body is a ring of 256 entries : hd is the head, tl is the tail. */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+
+DECLARE start$speed LITERALLY '80H';       /* smaller is faster */
+DECLARE ring        LITERALLY '0D00H';
+DECLARE map         LITERALLY '0E00H';
+
+DECLARE xp   ADDRESS;                      /* a pointer into the body or the map */
+DECLARE cell BASED xp BYTE;                /* the byte at xp */
+
+DECLARE (hx, hy)   BYTE;                   /* the head */
+DECLARE (dx, dy)   BYTE;                   /* the direction : 0, 1 or 0FFH (-1) */
+DECLARE (ldx, ldy) BYTE;                   /* the direction of the last step */
+DECLARE (nx, ny)   BYTE;                   /* the next position of the head */
+DECLARE (fx, fy)   BYTE;                   /* the food */
+DECLARE (hd, tl)   BYTE;                   /* head and tail in the ring */
+DECLARE (gx, gy)   BYTE;                   /* a cell of the field */
+DECLARE score      BYTE;
+DECLARE speed      BYTE;
+DECLARE rnd        BYTE;
+DECLARE count      BYTE;                   /* runs while we wait : feeds rnd */
+DECLARE eat        BYTE;
+DECLARE alive      BYTE;
+DECLARE running    BYTE;
+DECLARE c          BYTE;
+DECLARE (i, j)     BYTE;
+DECLARE ticks      ADDRESS;
+
+DECLARE msg$title (*) BYTE DATA ('SNAKE CPU8   W A S D = steer, Q = quit', 0);
+DECLARE msg$start (*) BYTE DATA ('Any key to start', 0);
+DECLARE msg$speed (*) BYTE DATA ('+ / - = speed', 0);
+DECLARE msg$over  (*) BYTE DATA (' GAME OVER ', 0);
+DECLARE msg$again (*) BYTE DATA ('Any key = again, Q = quit', 0);
+DECLARE msg$score (*) BYTE DATA ('SCORE ', 0);
+DECLARE msg$wall  (*) BYTE DATA ('####################################', 0);
+DECLARE msg$side  (*) BYTE DATA ('##', 0);
+DECLARE clear$screen (*) BYTE DATA ('2J', 0);   /* after ESC [ */
+DECLARE hide$cursor  (*) BYTE DATA ('?25l', 0);
+DECLARE show$cursor  (*) BYTE DATA ('?25h', 0);
+
+/* ---- the terminal ---- */
+
+csi: PROCEDURE;                            /* ESC [ */
+    CALL put$char(1BH);
+    CALL put$char('[');
+END csi;
+
+goto$xy: PROCEDURE (row, col);
+    DECLARE (row, col) BYTE;
+    CALL csi;
+    CALL put$dec8(row);
+    CALL put$char(';');
+    CALL put$dec8(col);
+    CALL put$char('H');
+END goto$xy;
+
+say: PROCEDURE (row, col, s);              /* a text at row, col */
+    DECLARE (row, col) BYTE;
+    DECLARE s ADDRESS;
+    CALL goto$xy(row, col);
+    CALL put$string(s);
+END say;
+
+draw: PROCEDURE (x, y, ch);                /* a cell : its character, twice */
+    DECLARE (x, y, ch) BYTE;
+    CALL goto$xy(y + 2, SHL(x, 1) + 3);
+    CALL put$char(ch);
+    CALL put$char(ch);
+END draw;
+
+show$score: PROCEDURE;
+    CALL say(20, 1, .msg$score);
+    CALL put$dec8(score);
+END show$score;
+
+draw$border: PROCEDURE;                    /* 36 x 18 */
+    DO i = 1 TO 18;
+        IF i = 1 THEN
+            CALL say(i, 1, .msg$wall);
+        ELSE IF i = 18 THEN
+            CALL say(i, 1, .msg$wall);
+        ELSE
+            DO;
+            CALL say(i, 1, .msg$side);
+            CALL say(i, 35, .msg$side);
+            END;
+    END;
+END draw$border;
+
+/* ---- the map and the body ---- */
+
+map$at: PROCEDURE;                         /* xp = the map byte of the cell (gx, gy) */
+    xp = map + SHL(gx, 4) + gy;
+END map$at;
+
+clear$map: PROCEDURE;
+    xp = map;
+    DO WHILE xp < map + 100H;
+        cell = 0;
+        xp = xp + 1;
+    END;
+END clear$map;
+
+push$head: PROCEDURE;                      /* the head (hx, hy) joins the body */
+    hd = hd + 1;
+    xp = ring + hd;
+    cell = SHL(hx, 4) + hy;
+    gx = hx;
+    gy = hy;
+    CALL map$at;
+    cell = 1;
+END push$head;
+
+pop$tail: PROCEDURE;                       /* the tail leaves the body and the screen */
+    xp = ring + tl;
+    gx = SHR(cell, 4);
+    gy = cell AND 0FH;
+    CALL map$at;
+    cell = 0;
+    CALL draw(gx, gy, ' ');
+    tl = tl + 1;
+END pop$tail;
+
+/* ---- the game ---- */
+
+random$cell: PROCEDURE BYTE;               /* 0 to 15 */
+    rnd = SHL(rnd, 2) + rnd + count + 1;   /* 5 * rnd + count + 1 */
+    RETURN SHR(rnd, 4);
+END random$cell;
+
+new$food: PROCEDURE;
+    DECLARE free BYTE;
+
+    free = 0;
+    DO WHILE free = 0;
+        fx = random$cell;
+        fy = random$cell;
+        gx = fx;
+        gy = fy;
+        CALL map$at;
+        IF cell = 0 THEN
+            free = 1;
+    END;
+    CALL draw(fx, fy, '*');
+END new$food;
+
+steer: PROCEDURE (ndx, ndy);               /* turn, but never back on yourself */
+    DECLARE (ndx, ndy) BYTE;
+
+    IF (ldx + ndx) = 0 THEN
+        IF (ldy + ndy) = 0 THEN
+            RETURN;
+    dx = ndx;
+    dy = ndy;
+END steer;
+
+key$pressed: PROCEDURE;                    /* c is a key typed during the game */
+    IF c = 'Q' THEN
+        DO;
+        alive = 0;
+        running = 0;
+        END;
+    ELSE IF c = 'W' THEN
+        CALL steer(0, 0FFH);
+    ELSE IF c = 'S' THEN
+        CALL steer(0, 1);
+    ELSE IF c = 'A' THEN
+        CALL steer(0FFH, 0);
+    ELSE IF c = 'D' THEN
+        CALL steer(1, 0);
+    ELSE IF c = '+' THEN
+        DO;
+        IF speed >= 10H THEN
+            speed = speed - 8;
+        END;
+    ELSE IF c = '-' THEN
+        DO;
+        IF speed < 0F0H THEN
+            speed = speed + 8;
+        END;
+END key$pressed;
+
+pause: PROCEDURE;                          /* the time of a step ; the keys are read meanwhile */
+    DO j = 1 TO 4;
+        ticks = speed;                     /* ticks is an ADDRESS : the shift keeps all its bits */
+        ticks = SHL(ticks, 8);
+        DO WHILE ticks <> 0;
+            ticks = ticks - 1;
+            count = count + 1;
+            IF key$ready THEN
+                DO;
+                c = get$upper;
+                CALL key$pressed;
+                END;
+        END;
+    END;
+END pause;
+
+wait$key: PROCEDURE;                       /* c = a key ; count runs meanwhile */
+    DO WHILE key$ready = 0;
+        count = count + 1;
+    END;
+    c = get$upper;
+END wait$key;
+
+start$game: PROCEDURE;
+    CALL csi;
+    CALL put$string(.clear$screen);
+    CALL draw$border;
+    CALL clear$map;
+    hd = 0FFH;
+    tl = 0;
+    score = 0;
+    dx = 1;
+    dy = 0;
+    ldx = 1;
+    ldy = 0;
+    hy = 8;
+    DO i = 1 TO 3;                         /* the snake starts with 3 parts */
+        hx = 4 + i;
+        CALL push$head;
+        CALL draw(hx, hy, 'o');
+    END;
+    CALL draw(hx, hy, '@');
+    CALL show$score;
+    CALL new$food;
+    alive = 1;
+END start$game;
+
+one$step: PROCEDURE;
+    ldx = dx;
+    ldy = dy;
+    nx = hx + dx;
+    ny = hy + dy;
+    IF (nx OR ny) > 15 THEN                /* outside 0 to 15 : a wall */
+        DO;
+        alive = 0;
+        RETURN;
+        END;
+
+    eat = 0;
+    IF nx = fx THEN
+        IF ny = fy THEN
+            eat = 1;
+    IF eat = 0 THEN
+        CALL pop$tail;                     /* the tail may be entered at once */
+
+    gx = nx;
+    gy = ny;
+    CALL map$at;
+    IF cell <> 0 THEN                      /* the body */
+        DO;
+        alive = 0;
+        RETURN;
+        END;
+
+    CALL draw(hx, hy, 'o');                /* the old head is body now */
+    hx = nx;
+    hy = ny;
+    CALL push$head;
+    CALL draw(hx, hy, '@');
+    IF eat THEN
+        DO;
+        score = score + 1;
+        CALL show$score;
+        CALL new$food;
+        END;
+END one$step;
+
+/* ---- main ---- */
+
+rnd = 1;
+count = 0;
+speed = start$speed;
+running = 1;
+
+CALL csi;
+CALL put$string(.clear$screen);
+CALL csi;
+CALL put$string(.hide$cursor);
+CALL say(8, 6, .msg$title);
+CALL say(10, 6, .msg$start);
+CALL say(12, 6, .msg$speed);
+CALL wait$key;
+IF c = 'Q' THEN
+    running = 0;
+
+DO WHILE running;
+    CALL start$game;
+    DO WHILE alive;
+        CALL pause;
+        IF alive THEN
+            CALL one$step;
+    END;
+    IF running THEN
+        DO;
+        CALL say(10, 11, .msg$over);
+        CALL show$score;
+        CALL say(22, 1, .msg$again);
+        CALL wait$key;
+        IF c = 'Q' THEN
+            running = 0;
+        END;
+END;
+
+CALL goto$xy(22, 1);
+CALL csi;
+CALL put$string(.show$cursor);
+JUMP 0;

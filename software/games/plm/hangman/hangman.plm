@@ -1,0 +1,347 @@
+/* PLM8ARGS: -o 300 -I ../../../includes */
+/* HANGMAN : le pendu, on the 40 x 24 screen
+ *
+ * The program chooses a French word.  Guess it, one letter at a time.  Each wrong
+ * letter adds a part to the gallows : after 8 mistakes the man is hanged and the
+ * game is lost.
+ *
+ *   A to Z    a letter (a lower case letter is taken as a capital)
+ *   RETURN    give up this word and take another one
+ *   ESC       back to the monitor
+ *
+ * After a win or a loss, any key starts a new word.
+ *
+ * The word is chosen with a random number.  At the start the program counts the
+ * time before the first key is pressed, and uses it as the seed, so every game
+ * is different.
+ *
+ * The words are in several lists, one after the other in memory (a list cannot
+ * have more than 255 bytes in PLM8).  Each word ends with a 0, and an empty word
+ * (a second 0) ends the whole list.  The program writes to the screen only (FF7). */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+DECLARE esc     LITERALLY '1BH';
+DECLARE return$key LITERALLY '0DH';
+DECLARE most$errors LITERALLY '8';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+DECLARE screen$data   BYTE AT (0FF7H);
+
+DECLARE random ADDRESS;                    /* the random generator */
+DECLARE count  ADDRESS;                    /* number of words in the lists */
+DECLARE secret ADDRESS;                    /* the word to find : address of its first letter */
+DECLARE tried  (26) BYTE;                  /* 1 for each letter already played, A first */
+DECLARE errors BYTE;                       /* mistakes so far, 0 to 8 */
+DECLARE state  BYTE;                       /* 0 : playing, 1 : won, 2 : lost */
+DECLARE col    BYTE;                       /* column of the cursor on the screen */
+DECLARE c      BYTE;                       /* a key */
+
+DECLARE msg$title  (*) BYTE DATA ('LE PENDU', 0);
+DECLARE msg$start  (*) BYTE DATA ('APPUIE SUR UNE TOUCHE', 0);
+DECLARE msg$errors (*) BYTE DATA ('ERREURS : ', 0);
+DECLARE msg$out    (*) BYTE DATA (' SUR 8', 0);
+DECLARE msg$left   (*) BYTE DATA ('LETTRES RESTANTES :', 0);
+DECLARE msg$word   (*) BYTE DATA ('MOT : ', 0);
+DECLARE msg$play   (*) BYTE DATA ('CHOISIS UNE LETTRE', 0);
+DECLARE msg$won    (*) BYTE DATA ('BRAVO !', 0);
+DECLARE msg$lost   (*) BYTE DATA ('PERDU !', 0);
+DECLARE msg$again  (*) BYTE DATA ('  UNE TOUCHE POUR REJOUER', 0);
+DECLARE msg$keys   (*) BYTE DATA ('A-Z:LETTRE RETURN:AUTRE MOT ESC:FIN', 0);
+
+/* ---- the words ---- */
+
+DECLARE words1 (*) BYTE DATA ('ORDINATEUR', 0, 'PROCESSEUR', 0, 'MEMOIRE', 0, 'CLAVIER', 0, 'ECRAN', 0, 'PROGRAMME', 0, 'ASSEMBLEUR', 0, 'COMPILATEUR', 0, 'MONITEUR', 0, 'REGISTRE', 0, 'ALGORITHME', 0, 'BINAIRE', 0, 'OCTET', 0, 'TRANSISTOR', 0, 'SOURIS', 0, 'LOGICIEL', 0, 'RESEAU', 0, 'CIRCUIT', 0, 'HORLOGE', 0, 'ADRESSE', 0, 'BOUCLE', 0, 'MAISON', 0, 'JARDIN', 0, 'SOLEIL', 0, 'FROMAGE', 0, 'BAGUETTE', 0, 'CHATEAU', 0, 'RIVIERE', 0);
+DECLARE words2 (*) BYTE DATA ('BATEAU', 0, 'AVION', 0, 'VOITURE', 0, 'CHOCOLAT', 0, 'GATEAU', 0, 'ORANGE', 0, 'CERISE', 0, 'PIANO', 0, 'GUITARE', 0, 'MUSIQUE', 0, 'THEATRE', 0, 'CINEMA', 0, 'VOYAGE', 0, 'ECOLE', 0, 'CRAYON', 0, 'FENETRE', 0, 'CHAISE', 0, 'MIROIR', 0, 'CHAPEAU', 0, 'DRAPEAU', 0, 'ELEPHANT', 0, 'GIRAFE', 0, 'PAPILLON', 0, 'HIBOU', 0, 'DAUPHIN', 0, 'TORTUE', 0, 'LUMIERE', 0, 'NUAGE', 0, 'ORAGE', 0, 'TEMPETE', 0, 0);
+
+/* ---- the screen ---- */
+
+emit: PROCEDURE (ch);                      /* one character, to the screen only */
+    DECLARE ch BYTE;
+
+    screen$data = ch;
+    col = col + 1;
+    IF col = 40 THEN                       /* the screen goes to the next line by itself */
+        col = 0;
+END emit;
+
+spaces: PROCEDURE (n);
+    DECLARE n BYTE;
+
+    DO WHILE n <> 0;
+        CALL emit(' ');
+        n = n - 1;
+    END;
+END spaces;
+
+end$of$line: PROCEDURE;                    /* fill the line with blanks (something was written on it) */
+    DO WHILE col <> 0;
+        CALL emit(' ');
+    END;
+END end$of$line;
+
+emit$string: PROCEDURE (s);                /* a zero-terminated string */
+    DECLARE s ADDRESS;
+    DECLARE ch BASED s BYTE;
+
+    DO WHILE ch <> 0;
+        CALL emit(ch);
+        s = s + 1;
+    END;
+END emit$string;
+
+clear$screen: PROCEDURE;
+    screen$data = 0CH;                     /* clear the screen and home the cursor */
+    DO WHILE (screen$status AND 80H) <> 0;
+    END;
+    col = 0;
+END clear$screen;
+
+/* ---- the words and the game ---- */
+
+next$random: PROCEDURE;                    /* a 16-bit xorshift generator */
+    random = random XOR SHL(random, 7);
+    random = random XOR SHR(random, 9);
+    random = random XOR SHL(random, 8);
+END next$random;
+
+count$words: PROCEDURE;                    /* how many words are in the lists */
+    DECLARE p ADDRESS;
+    DECLARE ch BASED p BYTE;
+
+    count = 0;
+    p = .words1;
+    DO WHILE ch <> 0;                      /* an empty word is the end */
+        DO WHILE ch <> 0;                  /* the letters of a word */
+            p = p + 1;
+        END;
+        p = p + 1;                         /* its 0 */
+        count = count + 1;
+    END;
+END count$words;
+
+pick$word: PROCEDURE;                      /* secret = a word chosen at random */
+    DECLARE (k, p) ADDRESS;
+    DECLARE ch BASED p BYTE;
+
+    IF random = 0 THEN
+        random = 0ACE1H;
+    CALL next$random;
+    k = random MOD count;
+    p = .words1;
+    DO WHILE k <> 0;                       /* jump over k words */
+        DO WHILE ch <> 0;
+            p = p + 1;
+        END;
+        p = p + 1;
+        k = k - 1;
+    END;
+    secret = p;
+END pick$word;
+
+new$game: PROCEDURE;
+    DECLARE i BYTE;
+
+    DO i = 0 TO 25;
+        tried(i) = 0;
+    END;
+    errors = 0;
+    state = 0;
+    CALL pick$word;
+END new$game;
+
+in$word: PROCEDURE (letter) BYTE;          /* 1 when the secret word has this letter */
+    DECLARE letter BYTE;
+    DECLARE p ADDRESS;
+    DECLARE ch BASED p BYTE;
+
+    p = secret;
+    DO WHILE ch <> 0;
+        IF ch = letter THEN
+            RETURN 1;
+        p = p + 1;
+    END;
+    RETURN 0;
+END in$word;
+
+all$found: PROCEDURE BYTE;                 /* 1 when every letter of the secret word was played */
+    DECLARE p ADDRESS;
+    DECLARE ch BASED p BYTE;
+
+    p = secret;
+    DO WHILE ch <> 0;
+        IF tried(ch - 'A') = 0 THEN
+            RETURN 0;
+        p = p + 1;
+    END;
+    RETURN 1;
+END all$found;
+
+guess: PROCEDURE (letter);                 /* the player plays a letter */
+    DECLARE letter BYTE;
+
+    IF tried(letter - 'A') <> 0 THEN       /* already played : nothing happens */
+        RETURN;
+    tried(letter - 'A') = 1;
+    IF in$word(letter) = 0 THEN
+        errors = errors + 1;
+    IF errors = most$errors THEN
+        state = 2;
+    ELSE IF all$found <> 0 THEN
+        state = 1;
+END guess;
+
+/* ---- the picture ---- */
+
+/* The gallows is 11 columns wide and 8 lines high (line r = 0 to 7, column k = 0 to 10).
+   Each mistake adds a part :
+       1 the ground    2 the post    3 the beam    4 the rope
+       5 the head      6 the body    7 the arms    8 the legs                   */
+
+gallows$char: PROCEDURE (r, k) BYTE;
+    DECLARE (r, k, ch) BYTE;
+
+    ch = ' ';
+    IF errors >= 1 THEN
+        IF (r = 7) AND (k <= 9) THEN
+            ch = '=';
+    IF errors >= 2 THEN
+        IF k = 2 THEN
+            DO;
+            IF r = 0 THEN
+                ch = '+';
+            IF (r >= 1) AND (r <= 6) THEN
+                ch = '|';
+            END;
+    IF errors >= 3 THEN
+        IF r = 0 THEN
+            DO;
+            IF (k >= 3) AND (k <= 7) THEN
+                ch = '-';
+            IF k = 8 THEN
+                ch = '+';
+            END;
+    IF errors >= 4 THEN
+        IF (r = 1) AND (k = 8) THEN
+            ch = '|';
+    IF errors >= 5 THEN
+        IF (r = 2) AND (k = 8) THEN
+            ch = 'O';
+    IF errors >= 6 THEN
+        IF (k = 8) AND ((r = 3) OR (r = 4)) THEN
+            ch = '|';
+    IF errors >= 7 THEN
+        IF r = 3 THEN
+            DO;
+            IF k = 7 THEN
+                ch = '/';
+            IF k = 9 THEN
+                ch = '\';
+            END;
+    IF errors >= 8 THEN
+        IF r = 5 THEN
+            DO;
+            IF k = 7 THEN
+                ch = '/';
+            IF k = 9 THEN
+                ch = '\';
+            END;
+    RETURN ch;
+END gallows$char;
+
+draw$word: PROCEDURE;                      /* the letters found, the others as _ ; all of them when lost */
+    DECLARE p ADDRESS;
+    DECLARE ch BASED p BYTE;
+
+    CALL emit$string(.msg$word);
+    p = secret;
+    DO WHILE ch <> 0;
+        IF (tried(ch - 'A') <> 0) OR (state = 2) THEN
+            CALL emit(ch);
+        ELSE
+            CALL emit('_');
+        CALL emit(' ');
+        p = p + 1;
+    END;
+    CALL end$of$line;
+END draw$word;
+
+draw$frame: PROCEDURE;
+    DECLARE (r, k) BYTE;
+
+    CALL clear$screen;
+    CALL emit$string(.msg$title);          /* line 0 */
+    CALL end$of$line;
+    CALL spaces(40);                       /* line 1 */
+
+    DO r = 0 TO 7;                         /* lines 2 to 9 : the gallows, and on its right ... */
+        DO k = 0 TO 10;
+            CALL emit(gallows$char(r, k));
+        END;
+        CALL emit(' ');
+        IF r = 0 THEN
+            DO;
+            CALL emit$string(.msg$errors);
+            CALL emit(errors + '0');
+            CALL emit$string(.msg$out);
+            END;
+        IF r = 2 THEN
+            CALL emit$string(.msg$left);
+        IF r = 3 THEN                      /* the letters not played yet */
+            DO k = 0 TO 25;
+                IF tried(k) <> 0 THEN
+                    CALL emit('.');
+                ELSE
+                    CALL emit('A' + k);
+            END;
+        CALL end$of$line;
+    END;
+
+    CALL spaces(40);                       /* line 10 */
+    CALL draw$word;                        /* line 11 */
+    CALL spaces(40);                       /* line 12 */
+    IF state = 0 THEN                      /* line 13 */
+        CALL emit$string(.msg$play);
+    IF state = 1 THEN
+        CALL emit$string(.msg$won);
+    IF state = 2 THEN
+        CALL emit$string(.msg$lost);
+    IF state <> 0 THEN
+        CALL emit$string(.msg$again);
+    CALL end$of$line;
+    CALL spaces(40);                       /* line 14 */
+    CALL emit$string(.msg$keys);           /* line 15 */
+    CALL end$of$line;
+    CALL spaces(120);                      /* lines 16 to 18 */
+    CALL spaces(120);                      /* lines 19 to 21 */
+    CALL spaces(40);                       /* line 22 */
+    CALL spaces(39);                       /* line 23 : 39 characters, a 40th would scroll */
+END draw$frame;
+
+/* ---- main ---- */
+
+CALL count$words;
+CALL clear$screen;
+CALL emit$string(.msg$title);
+CALL end$of$line;
+CALL spaces(40);
+CALL emit$string(.msg$start);
+CALL end$of$line;
+DO WHILE key$ready = 0;                    /* the time before the first key is the random seed */
+    random = random + 1;
+END;
+IF get$upper = esc THEN
+    JUMP 0;
+CALL new$game;
+
+DO FOREVER;
+    CALL draw$frame;
+    c = get$upper;
+    IF c = esc THEN
+        JUMP 0;
+    IF (c = return$key) OR (state <> 0) THEN
+        CALL new$game;                     /* another word : asked, or the game is over */
+    ELSE IF (c >= 'A') AND (c <= 'Z') THEN
+        CALL guess(c);
+END;

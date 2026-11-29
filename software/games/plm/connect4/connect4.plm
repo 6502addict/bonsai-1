@@ -1,0 +1,272 @@
+/* PLM8ARGS: -o 300 -I ../../../includes */
+/* CONNECT 4 for the Bonsai 1 : you (X) against the cpu8 (O)
+ *
+ * It uses only the plain console : characters, CR LF, and 0CH to clear the
+ * screen, so it runs on the 40 x 24 screen as well as on a terminal.
+ * Type 1 to 7 to drop a disc in a column, Q to quit.
+ *
+ * The cpu8 looks one move ahead :  it wins if it can, else it blocks you,
+ * else it avoids a move that lets you win just above, else it takes the
+ * column nearest to the centre. */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+
+DECLARE none  LITERALLY '0';
+DECLARE human LITERALLY '1';
+DECLARE cpu   LITERALLY '2';
+DECLARE cols  LITERALLY '7';
+DECLARE rows  LITERALLY '6';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+
+/* the board : cell (row, col) is board (row * 8 + col), row 0 is the bottom */
+DECLARE board (48) BYTE;
+
+DECLARE dir$r  (*) BYTE DATA (0, 1, 1, 1);        /* the 4 directions of a line */
+DECLARE dir$c  (*) BYTE DATA (1, 0, 1, 0FFH);
+DECLARE centre (*) BYTE DATA (0, 1, 2, 3, 2, 1, 0);   /* the nearer to the middle the better */
+
+DECLARE msg$title (*) BYTE DATA (' CONNECT 4   X = YOU   O = BONSAI', 0);
+DECLARE msg$numbers  (*) BYTE DATA ('  1 2 3 4 5 6 7', 0);
+DECLARE msg$foot  (*) BYTE DATA ('+---------------+', 0);
+DECLARE msg$prompt   (*) BYTE DATA ('YOUR MOVE, 1 TO 7 (Q = QUIT) ? ', 0);
+DECLARE msg$cpu   (*) BYTE DATA ('BONSAI PLAYS ', 0);
+DECLARE msg$win   (*) BYTE DATA ('YOU WIN !', 0);
+DECLARE msg$lose  (*) BYTE DATA ('BONSAI WINS !', 0);
+DECLARE msg$draw  (*) BYTE DATA ('A DRAW.', 0);
+DECLARE msg$again (*) BYTE DATA ('ANY KEY = NEW GAME, Q = QUIT', 0);
+
+DECLARE (r, c, k)  BYTE;                   /* work variables */
+DECLARE moves      BYTE;                   /* discs played */
+DECLARE running    BYTE;
+DECLARE result     BYTE;                   /* none while the game goes on */
+DECLARE last$col   BYTE;
+
+/* ---- the screen ---- */
+
+clear$screen: PROCEDURE;
+    CALL put$char(0CH);
+    DO WHILE (screen$status AND 80H) <> 0;     /* wait while it clears */
+    END;
+END clear$screen;
+
+show$board: PROCEDURE;
+    DECLARE (row, col, disc) BYTE;
+
+    CALL clear$screen;
+    CALL put$string(.msg$title);
+    CALL put$crlf;
+    CALL put$crlf;
+    CALL put$string(.msg$numbers);
+    CALL put$crlf;
+    DO k = 0 TO 5;
+        row = 5 - k;
+        CALL put$char(':');
+        DO col = 0 TO 6;
+            disc = board(SHL(row, 3) + col);
+            CALL put$char(' ');
+            IF disc = human THEN
+                CALL put$char('X');
+            ELSE IF disc = cpu THEN
+                CALL put$char('O');
+            ELSE
+                CALL put$char('.');
+        END;
+        CALL put$char(' ');
+        CALL put$char(':');
+        CALL put$crlf;
+    END;
+    CALL put$string(.msg$foot);
+    CALL put$crlf;
+    IF last$col <> 0 THEN
+        DO;
+        CALL put$string(.msg$cpu);
+        CALL put$dec8(last$col);
+        END;
+    CALL put$crlf;
+END show$board;
+
+/* ---- the rules ---- */
+
+drop$row: PROCEDURE (col) BYTE;            /* the row where a disc falls in col, 6 if full */
+    DECLARE col BYTE;
+    DECLARE row BYTE;
+
+    row = 0;
+    DO WHILE row < rows;
+        IF board(SHL(row, 3) + col) = none THEN
+            RETURN row;
+        row = row + 1;
+    END;
+    RETURN rows;
+END drop$row;
+
+run$length: PROCEDURE (row, col, dr, dc, who) BYTE;   /* discs of who in a row from (row, col), not counting it */
+    DECLARE (row, col, dr, dc, who) BYTE;
+    DECLARE (n, go) BYTE;
+
+    n = 0;
+    go = 1;
+    DO WHILE go;
+        row = row + dr;
+        col = col + dc;
+        go = 0;
+        IF row < rows THEN                 /* a negative row or col is 0FFH : too big */
+            IF col < cols THEN
+                IF board(SHL(row, 3) + col) = who THEN
+                    go = 1;
+        IF go THEN
+            n = n + 1;
+    END;
+    RETURN n;
+END run$length;
+
+wins: PROCEDURE (row, col, who) BYTE;      /* 1 when the disc at (row, col) makes 4 in a line */
+    DECLARE (row, col, who) BYTE;
+    DECLARE (d, n) BYTE;
+
+    DO d = 0 TO 3;
+        n = 1 + run$length(row, col, dir$r(d), dir$c(d), who)
+              + run$length(row, col, 0 - dir$r(d), 0 - dir$c(d), who);
+        IF n >= 4 THEN
+            RETURN 1;
+    END;
+    RETURN 0;
+END wins;
+
+/* ---- the players ---- */
+
+ask$move: PROCEDURE BYTE;                  /* a column 0 to 6, or 0FFH to quit */
+    DECLARE (key, col) BYTE;
+
+    CALL put$string(.msg$prompt);
+    DO FOREVER;
+        key = get$upper;
+        IF key = 'Q' THEN
+            RETURN 0FFH;
+        IF key >= '1' THEN
+            IF key <= '7' THEN
+                DO;
+                col = key - '1';
+                IF drop$row(col) < rows THEN
+                    DO;
+                    CALL put$char(key);
+                    RETURN col;
+                    END;
+                END;
+    END;
+    RETURN 0FFH;
+END ask$move;
+
+score$column: PROCEDURE (col) BYTE;        /* how good it is for the cpu to play in col */
+    DECLARE col BYTE;
+    DECLARE (row, s) BYTE;
+
+    row = drop$row(col);
+    IF row >= rows THEN
+        RETURN 0;                          /* full */
+
+    board(SHL(row, 3) + col) = cpu;
+    IF wins(row, col, cpu) THEN
+        DO;
+        board(SHL(row, 3) + col) = none;
+        RETURN 100;
+        END;
+
+    s = 10 + centre(col);                  /* the normal value */
+    IF row + 1 < rows THEN                 /* does it give the win to you, just above ? */
+        DO;
+        board(SHL(row + 1, 3) + col) = human;
+        IF wins(row + 1, col, human) THEN
+            s = 1;
+        board(SHL(row + 1, 3) + col) = none;
+        END;
+    board(SHL(row, 3) + col) = human;      /* and if you played here, would you win ? */
+    IF wins(row, col, human) THEN
+        s = 90;
+    board(SHL(row, 3) + col) = none;
+    RETURN s;
+END score$column;
+
+cpu$move: PROCEDURE BYTE;                  /* the best column */
+    DECLARE (col, s, best, best$col) BYTE;
+
+    best = 0;
+    best$col = 3;
+    DO col = 0 TO 6;
+        s = score$column(col);
+        IF s > best THEN
+            DO;
+            best = s;
+            best$col = col;
+            END;
+    END;
+    RETURN best$col;
+END cpu$move;
+
+play: PROCEDURE (col, who);                /* drop a disc, test the end of the game */
+    DECLARE (col, who, row) BYTE;
+
+    row = drop$row(col);
+    board(SHL(row, 3) + col) = who;
+    moves = moves + 1;
+    IF wins(row, col, who) THEN
+        result = who;
+    ELSE IF moves = 42 THEN
+        result = 3;                        /* the board is full */
+END play;
+
+new$game: PROCEDURE;
+    DO k = 0 TO 47;
+        board(k) = none;
+    END;
+    moves = 0;
+    result = none;
+    last$col = 0;
+END new$game;
+
+/* ---- main ---- */
+
+running = 1;
+DO WHILE running;
+    CALL new$game;
+    DO WHILE result = none;
+        IF running THEN
+            DO;
+            CALL show$board;
+            c = ask$move;
+            IF c = 0FFH THEN
+                DO;
+                running = 0;
+                result = 4;
+                END;
+            ELSE
+                CALL play(c, human);
+            IF result = none THEN
+                DO;
+                c = cpu$move;
+                CALL play(c, cpu);
+                last$col = c + 1;
+                END;
+            END;
+    END;
+    IF running THEN
+        DO;
+        CALL show$board;
+        IF result = human THEN
+            CALL put$string(.msg$win);
+        ELSE IF result = cpu THEN
+            CALL put$string(.msg$lose);
+        ELSE
+            CALL put$string(.msg$draw);
+        CALL put$crlf;
+        CALL put$string(.msg$again);
+        CALL put$crlf;
+        IF get$upper = 'Q' THEN
+            running = 0;
+        END;
+END;
+CALL clear$screen;
+JUMP 0;
