@@ -1,0 +1,31 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NZ-1" pn="GW1NZ-LV1QN48C6/I5">gw1nz1-015</Device>
+    <FileList>
+        <File path="src/bonsai1.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/button_pulse.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/clock_divider.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/cpu8.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/cpu8_dat.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/cpu8_pll.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/cpu8_ram.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/fifo_sync.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/kbd_receiver.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/lpt_iface.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/mc6850_uart.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/terminal/pal_charset_2513.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/terminal/video_ram.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/terminal/video_screen.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/terminal/video_shifter.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/terminal/video_terminal.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/terminal/video_timing.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/uart_receive.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/modules/uart_send.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/rom_pkg.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/bonsai1.cst" type="file.cst" enable="1"/>
+        <File path="src/bonsai1.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

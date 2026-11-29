@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-synthesis-project>
+<Project>
+    <Version>beta</Version>
+    <Device id="GW1NZ-1" package="QFN48" speed="6" partNumber="GW1NZ-LV1QN48C6/I5"/>
+    <FileList>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\rom_pkg.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\button_pulse.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_dat.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_pll.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_ram.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\fifo_sync.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\kbd_receiver.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\lpt_iface.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\mc6850_uart.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_receive.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_send.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\pal_charset_2513.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_ram.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_screen.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_shifter.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_terminal.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_timing.vhd" type="vhdl"/>
+        <File path="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.vhd" type="vhdl"/>
+    </FileList>
+    <OptionList>
+        <Option type="disable_insert_pad" value="0"/>
+        <Option type="dsp_balance" value="0"/>
+        <Option type="looplimit" value="2000"/>
+        <Option type="output_file" value="C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\impl\gwsynthesis\bonsai1.vg"/>
+        <Option type="print_all_synthesis_warning" value="0"/>
+        <Option type="ram_rw_check" value="1"/>
+        <Option type="top_module" value="bonsai1"/>
+        <Option type="verilog_language" value="verilog-2001"/>
+        <Option type="vhdl_language" value="vhdl-1993"/>
+    </OptionList>
+</Project>

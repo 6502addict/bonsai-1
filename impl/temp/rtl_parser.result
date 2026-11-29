@@ -1,0 +1,196 @@
+[
+ {
+  "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+  "InstLine" : 46,
+  "InstName" : "bonsai1",
+  "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+  "ModuleLine" : 46,
+  "ModuleName" : "bonsai1",
+  "SubInsts" : [
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 307,
+    "InstName" : "cpu",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8.vhd",
+    "ModuleLine" : 17,
+    "ModuleName" : "cpu8"
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 363,
+    "InstName" : "ram",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_ram.vhd",
+    "ModuleLine" : 16,
+    "ModuleName" : "cpu8_ram"
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 383,
+    "InstName" : "div",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/clock_divider.vhd",
+    "ModuleLine" : 5,
+    "ModuleName" : "clock_divider"
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 388,
+    "InstName" : "acia",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/mc6850_uart.vhd",
+    "ModuleLine" : 14,
+    "ModuleName" : "mc6850_uart",
+    "SubInsts" : [
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/mc6850_uart.vhd",
+      "InstLine" : 109,
+      "InstName" : "send",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/uart_send.vhd",
+      "ModuleLine" : 5,
+      "ModuleName" : "uart_send"
+     },
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/mc6850_uart.vhd",
+      "InstLine" : 121,
+      "InstName" : "recv",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/uart_receive.vhd",
+      "ModuleLine" : 5,
+      "ModuleName" : "uart_receive"
+     }
+    ]
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 404,
+    "InstName" : "lck",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/clock_divider.vhd",
+    "ModuleLine" : 5,
+    "ModuleName" : "clock_divider"
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 409,
+    "InstName" : "lpt",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/lpt_iface.vhd",
+    "ModuleLine" : 19,
+    "ModuleName" : "lpt_iface",
+    "SubInsts" : [
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/lpt_iface.vhd",
+      "InstLine" : 91,
+      "InstName" : "fifo",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/fifo_sync.vhd",
+      "ModuleLine" : 17,
+      "ModuleName" : "fifo_sync"
+     },
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/lpt_iface.vhd",
+      "InstLine" : 103,
+      "InstName" : "sender",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/uart_send.vhd",
+      "ModuleLine" : 5,
+      "ModuleName" : "uart_send"
+     }
+    ]
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 432,
+    "InstName" : "kck",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/clock_divider.vhd",
+    "ModuleLine" : 5,
+    "ModuleName" : "clock_divider"
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 437,
+    "InstName" : "kbd",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/kbd_receiver.vhd",
+    "ModuleLine" : 5,
+    "ModuleName" : "kbd_receiver",
+    "SubInsts" : [
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/kbd_receiver.vhd",
+      "InstLine" : 61,
+      "InstName" : "recv",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/uart_receive.vhd",
+      "ModuleLine" : 5,
+      "ModuleName" : "uart_receive"
+     }
+    ]
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 453,
+    "InstName" : "dbn",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/button_pulse.vhd",
+    "ModuleLine" : 12,
+    "ModuleName" : "button_pulse"
+   },
+   {
+    "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+    "InstLine" : 462,
+    "InstName" : "screen",
+    "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+    "ModuleLine" : 31,
+    "ModuleName" : "video_screen",
+    "SubInsts" : [
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+      "InstLine" : 140,
+      "InstName" : "terminal",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_terminal.vhd",
+      "ModuleLine" : 29,
+      "ModuleName" : "video_terminal"
+     },
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+      "InstLine" : 152,
+      "InstName" : "ram",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_ram.vhd",
+      "ModuleLine" : 12,
+      "ModuleName" : "video_ram"
+     },
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+      "InstLine" : 159,
+      "InstName" : "timing",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_timing.vhd",
+      "ModuleLine" : 31,
+      "ModuleName" : "video_timing"
+     },
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+      "InstLine" : 174,
+      "InstName" : "charset",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/pal_charset_2513.vhd",
+      "ModuleLine" : 11,
+      "ModuleName" : "pal_charset_2513"
+     },
+     {
+      "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+      "InstLine" : 181,
+      "InstName" : "shifter",
+      "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_shifter.vhd",
+      "ModuleLine" : 11,
+      "ModuleName" : "video_shifter"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_dat.vhd",
+  "InstLine" : 25,
+  "InstName" : "cpu8_dat",
+  "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_dat.vhd",
+  "ModuleLine" : 25,
+  "ModuleName" : "cpu8_dat"
+ },
+ {
+  "InstFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_pll.vhd",
+  "InstLine" : 17,
+  "InstName" : "cpu8_pll",
+  "ModuleFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_pll.vhd",
+  "ModuleLine" : 17,
+  "ModuleName" : "cpu8_pll"
+ }
+]

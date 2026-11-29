@@ -1,0 +1,31 @@
+IO_LOC  "sys_clk" 47;
+IO_PORT "sys_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+IO_LOC  "sys_rst_n" 44;
+IO_PORT "sys_rst_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+IO_LOC "btn_n" 13;
+IO_PORT "btn_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+IO_LOC  "led[0]" 9;
+IO_PORT "led[0]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "led[1]" 10;
+IO_PORT "led[1]" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "led[2]" 11;
+IO_PORT "led[2]" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC  "serial_in" 18;
+IO_PORT "serial_in" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC  "serial_out" 17;
+IO_PORT "serial_out" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC  "lpt_out" 16;
+IO_PORT "lpt_out" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "kbd_in" 28;
+IO_PORT "kbd_in" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+
+IO_LOC  "video_sync" 30;
+IO_PORT "video_sync" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "video_luma" 31;
+IO_PORT "video_luma" IO_TYPE=LVCMOS33 DRIVE=8;

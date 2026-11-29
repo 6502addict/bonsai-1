@@ -1,0 +1,105 @@
+GowinSynthesis start
+Running parser ...
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\rom_pkg.vhd'
+Analyzing package 'rom_pkg'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\rom_pkg.vhd":5)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\button_pulse.vhd'
+Analyzing entity 'button_pulse'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\button_pulse.vhd":12)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\button_pulse.vhd":25)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd'
+Analyzing entity 'clock_divider'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd":5)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd":14)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8.vhd'
+Analyzing entity 'cpu8'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8.vhd":17)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8.vhd":35)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_dat.vhd'
+Analyzing entity 'cpu8_dat'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_dat.vhd":25)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_dat.vhd":44)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_pll.vhd'
+Analyzing entity 'cpu8_pll'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_pll.vhd":17)
+Analyzing architecture 'gowin'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_pll.vhd":25)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_ram.vhd'
+Analyzing entity 'cpu8_ram'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_ram.vhd":16)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_ram.vhd":31)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\fifo_sync.vhd'
+Analyzing entity 'fifo_sync'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\fifo_sync.vhd":17)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\fifo_sync.vhd":34)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\kbd_receiver.vhd'
+Analyzing entity 'kbd_receiver'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\kbd_receiver.vhd":5)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\kbd_receiver.vhd":21)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\lpt_iface.vhd'
+Analyzing entity 'lpt_iface'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\lpt_iface.vhd":19)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\lpt_iface.vhd":37)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\mc6850_uart.vhd'
+Analyzing entity 'mc6850_uart'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\mc6850_uart.vhd":14)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\mc6850_uart.vhd":37)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_receive.vhd'
+Analyzing entity 'uart_receive'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_receive.vhd":5)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_receive.vhd":30)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_send.vhd'
+Analyzing entity 'uart_send'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_send.vhd":5)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_send.vhd":29)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\pal_charset_2513.vhd'
+Analyzing entity 'pal_charset_2513'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\pal_charset_2513.vhd":11)
+Analyzing architecture 'behavior'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\pal_charset_2513.vhd":20)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_ram.vhd'
+Analyzing entity 'video_ram'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_ram.vhd":12)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_ram.vhd":23)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_screen.vhd'
+Analyzing entity 'video_screen'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_screen.vhd":31)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_screen.vhd":48)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_shifter.vhd'
+Analyzing entity 'video_shifter'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_shifter.vhd":11)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_shifter.vhd":21)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_terminal.vhd'
+Analyzing entity 'video_terminal'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_terminal.vhd":29)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_terminal.vhd":48)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_timing.vhd'
+Analyzing entity 'video_timing'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_timing.vhd":31)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_timing.vhd":50)
+Analyzing VHDL file 'C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.vhd'
+Analyzing entity 'bonsai1'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.vhd":46)
+Analyzing architecture 'rtl'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.vhd":61)
+Processing 'bonsai1(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.vhd":46)
+Processing 'cpu8(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8.vhd":17)
+Processing 'cpu8_ram(addr_bits=12)(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_ram.vhd":16)
+Extracting RAM for identifier 'ram'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\cpu8_ram.vhd":45)
+Processing 'clock_divider(divider=15)(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd":5)
+Processing 'mc6850_uart(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\mc6850_uart.vhd":14)
+Processing 'uart_send(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_send.vhd":5)
+'others' clause is never selected("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_send.vhd":142)
+Processing 'uart_receive(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_receive.vhd":5)
+'others' clause is never selected("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\uart_receive.vhd":180)
+Processing 'clock_divider(divider=88)(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd":5)
+Processing 'lpt_iface(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\lpt_iface.vhd":19)
+Processing 'fifo_sync(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\fifo_sync.vhd":17)
+Extracting RAM for identifier 'memory'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\fifo_sync.vhd":40)
+Processing 'clock_divider(divider=176)(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\clock_divider.vhd":5)
+Processing 'kbd_receiver(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\kbd_receiver.vhd":5)
+Processing 'button_pulse(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\button_pulse.vhd":12)
+Processing 'video_screen(pal=false)(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_screen.vhd":31)
+Processing 'video_terminal(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_terminal.vhd":29)
+Processing 'video_ram(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_ram.vhd":12)
+Extracting RAM for identifier 'ram'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_ram.vhd":26)
+Processing 'video_timing(pal=false)(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_timing.vhd":31)
+Processing 'pal_charset_2513(behavior)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\pal_charset_2513.vhd":11)
+Processing 'video_shifter(rtl)'("C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\modules\terminal\video_shifter.vhd":11)
+NOTE  (EX0101) : Current top module is "bonsai1"
+[5%] Running netlist conversion ...
+Running device independent optimization ...
+[10%] Optimizing Phase 0 completed
+[15%] Optimizing Phase 1 completed
+[25%] Optimizing Phase 2 completed
+Running inference ...
+[30%] Inferring Phase 0 completed
+[40%] Inferring Phase 1 completed
+[50%] Inferring Phase 2 completed
+[55%] Inferring Phase 3 completed
+Running technical mapping ...
+[60%] Tech-Mapping Phase 0 completed
+[65%] Tech-Mapping Phase 1 completed
+[75%] Tech-Mapping Phase 2 completed
+[80%] Tech-Mapping Phase 3 completed
+[90%] Tech-Mapping Phase 4 completed
+[95%] Generate netlist file "C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\impl\gwsynthesis\bonsai1.vg" completed
+[100%] Generate report file "C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\impl\gwsynthesis\bonsai1_syn.rpt.html" completed
+GowinSynthesis finish

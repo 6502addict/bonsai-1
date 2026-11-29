@@ -1,0 +1,112 @@
+{
+ "Files" : [
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/bonsai1.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/button_pulse.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/clock_divider.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_dat.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_pll.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/cpu8_ram.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/fifo_sync.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/kbd_receiver.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/lpt_iface.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/mc6850_uart.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/pal_charset_2513.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_ram.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_screen.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_shifter.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_terminal.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/terminal/video_timing.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/uart_receive.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/modules/uart_send.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/src/rom_pkg.vhd",
+   "Type" : "vhdl"
+  }
+ ],
+ "IncludePath" : [
+
+ ],
+ "LoopLimit" : 2000,
+ "ResultFile" : "C:/Users/Utilisateur/Documents/VHDL-PROJECTS/tang/bonsai1/impl/temp/rtl_parser.result",
+ "Top" : "bonsai1",
+ "VerilogStd" : "verilog_2001",
+ "VhdlStd" : "vhdl_93"
+}

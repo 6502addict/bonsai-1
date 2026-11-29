@@ -1,0 +1,13 @@
+-d C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\impl\gwsynthesis\bonsai1.vg
+-p GW1NZ-1-QFN48-6
+-pn GW1NZ-LV1QN48C6/I5
+-cst C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.cst
+-cfg C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\impl\pnr\device.cfg
+-sdc C:\Users\Utilisateur\Documents\VHDL-PROJECTS\tang\bonsai1\src\bonsai1.sdc
+-bit
+-tr
+-ph
+-timing
+-cst_error
+-correct_hold 1
+-route_maxfan 10
