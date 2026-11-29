@@ -1,0 +1,51 @@
+/* PLM8ARGS: -o 300 */
+/* lpttest.plm : test of the LPT port alone (lpt_iface + uart_send).
+ *
+ * Sends  ABCDEFGHIJKLMNOPQRSTUVWXYZ  followed by CR LF on the LPT port,
+ * then a dot on the UART (the monitor line), waits about 0.1 s and starts
+ * again.  Reset to leave.
+ *
+ * Same test as lpttest.asm.  No dot : the LPT status never says "can take
+ * a byte".  Dots but nothing on the LPT line : the fifo works, the problem
+ * is after it (uart_send, the pin, the cable, the baud rate).
+ */
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE lpt$status  BYTE AT (0FF2H);
+DECLARE lpt$data    BYTE AT (0FF3H);
+
+DECLARE letter BYTE;
+
+put$lpt: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (lpt$status AND 1) = 0;
+    END;
+    lpt$data = ch;
+END put$lpt;
+
+put$uart: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (SHR(uart$status, 1) AND 1) = 0;
+    END;
+    uart$data = ch;
+END put$uart;
+
+/* about 0.1 second */
+delay: PROCEDURE;
+    DECLARE (i, j) BYTE;
+    DO i = 0 TO 254;
+        DO j = 0 TO 254;
+        END;
+    END;
+END delay;
+
+DO WHILE 1;
+    DO letter = 'A' TO 'Z';
+        CALL put$lpt(letter);
+    END;
+    CALL put$lpt(0DH);
+    CALL put$lpt(0AH);
+    CALL put$uart('.');
+    CALL delay;
+END;
+

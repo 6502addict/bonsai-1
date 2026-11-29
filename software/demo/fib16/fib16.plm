@@ -1,0 +1,68 @@
+/* PLM8ARGS: -o 300 */
+/* fib16.plm : the Fibonacci numbers that fit in 16 bits, in decimal, then the
+ * primes below 200.  A test of ADDRESS, / and MOD (the division by a loop of
+ * subtractions is gone).  Output on the UART terminal. */
+
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+DECLARE (previous, current, next) ADDRESS;
+DECLARE (n, divisor) ADDRESS;
+DECLARE is$prime BYTE;
+
+put$char: PROCEDURE (c);
+    DECLARE c BYTE;
+    DO WHILE (uart$status AND 2) = 0;
+    END;
+    uart$data = c;
+END put$char;
+
+new$line: PROCEDURE;
+    CALL put$char(0DH);
+    CALL put$char(0AH);
+END new$line;
+
+/* the number, without leading zeros */
+put$decimal: PROCEDURE (value);
+    DECLARE value ADDRESS;
+    DECLARE (scale) ADDRESS;
+    DECLARE (digit, started) BYTE;
+    scale = 10000;
+    started = 0;
+    DO WHILE scale > 0;
+        digit = LOW(value / scale);
+        value = value MOD scale;
+        IF (digit <> 0) OR (started <> 0) OR (scale = 1) THEN DO;
+            CALL put$char(digit + '0');
+            started = 1;
+        END;
+        scale = scale / 10;
+    END;
+END put$decimal;
+
+/* Fibonacci : each number is the sum of the two before ; stop at the carry */
+previous = 0;
+current = 1;
+DO WHILE current >= previous;              /* a sum above 65535 wraps : it is smaller */
+    CALL put$decimal(current);
+    CALL put$char(' ');
+    next = previous + current;
+    previous = current;
+    current = next;
+END;
+CALL new$line;
+
+/* the primes below 200, by trial division */
+DO n = 2 TO 199;
+    is$prime = 1;
+    divisor = 2;
+    DO WHILE (divisor * divisor <= n) AND is$prime;
+        IF n MOD divisor = 0 THEN is$prime = 0;
+        divisor = divisor + 1;
+    END;
+    IF is$prime THEN DO;
+        CALL put$decimal(n);
+        CALL put$char(' ');
+    END;
+END;
+CALL new$line;
+HALT;

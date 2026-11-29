@@ -1,0 +1,364 @@
+/* PLM8ARGS: -o 300 -I ../../includes */
+/* HANOI : the towers of Hanoi on the 40 x 24 screen
+ *
+ * The program moves the disks from tower A to tower C by itself, one move at a
+ * time, and counts the moves.  The disks are drawn with their own number (1 is the
+ * smallest), so that one can follow each of them.
+ *
+ *   SPACE     stop, any key goes on
+ *   + -       faster, slower
+ *   N         one more disk (3 to 9, then back to 3), and start again
+ *   R         start again
+ *   ESC       back to the monitor
+ *
+ * How it works.  PLM8 has no recursion, so the program does not use the classic
+ * recursive solution.  It uses the iterative one, which is two rules :
+ *
+ *   odd moves   the smallest disk goes to the next tower, always in the same
+ *               direction (A, B, C when the number of disks is even, A, C, B when
+ *               it is odd)
+ *   even moves  the other two towers (without the smallest disk) are looked at :
+ *               the smaller of their two top disks goes to the other tower
+ *               (an empty tower counts as a very big disk)
+ *
+ * With n disks it takes 2^n - 1 moves.  The program writes to the screen only
+ * (FF7), the whole picture is drawn again after each move. */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+DECLARE esc     LITERALLY '1BH';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+DECLARE screen$data   BYTE AT (0FF7H);
+
+DECLARE most$disks LITERALLY '9';
+DECLARE least$disks LITERALLY '3';
+DECLARE empty LITERALLY '255';             /* the "top disk" of an empty tower */
+
+/* The towers.  Tower t holds its disks in stack(first(t)) to stack(first(t) + height(t) - 1),
+   the bottom one first.  The towers are numbered 0, 1, 2 for A, B, C. */
+DECLARE stack  (30) BYTE;
+DECLARE first  (3)  BYTE DATA (0, 10, 20);
+DECLARE height (3)  BYTE;
+
+DECLARE disks     BYTE INITIAL (5);        /* number of disks */
+DECLARE small     BYTE;                    /* the tower where the smallest disk is */
+DECLARE direction BYTE;                    /* 1 or 2 : how the smallest disk goes round */
+DECLARE move$no   ADDRESS;                 /* moves done */
+DECLARE total     ADDRESS;                 /* moves to do : 2^n - 1 */
+DECLARE (last$disk, last$from, last$to) BYTE;   /* the last move */
+DECLARE delay     BYTE INITIAL (32);       /* the pause after each move, in units of 10 ms */
+DECLARE col       BYTE;                    /* column of the cursor on the screen */
+DECLARE c         BYTE;                    /* a key */
+DECLARE again     BYTE;                    /* 1 when the game was started again */
+
+DECLARE msg$title (*) BYTE DATA ('TOWERS OF HANOI  ', 0);
+DECLARE msg$disks (*) BYTE DATA (' DISKS', 0);
+DECLARE msg$move  (*) BYTE DATA ('MOVE ', 0);
+DECLARE msg$of    (*) BYTE DATA (' OF ', 0);
+DECLARE msg$disk  (*) BYTE DATA ('DISK ', 0);
+DECLARE msg$colon (*) BYTE DATA (' : ', 0);
+DECLARE msg$to    (*) BYTE DATA (' TO ', 0);
+DECLARE msg$keys1 (*) BYTE DATA ('SPACE:STOP  +/-:SPEED', 0);
+DECLARE msg$keys2 (*) BYTE DATA ('N:MORE DISKS  R:AGAIN  ESC:QUIT', 0);
+DECLARE msg$done  (*) BYTE DATA ('FINISHED.  R:AGAIN  N:MORE DISKS', 0);
+DECLARE place (5) ADDRESS DATA (10000, 1000, 100, 10, 1);
+
+/* ---- the screen ---- */
+
+emit: PROCEDURE (ch);                      /* one character, to the screen only */
+    DECLARE ch BYTE;
+
+    screen$data = ch;
+    col = col + 1;
+    IF col = 40 THEN                       /* the screen goes to the next line by itself */
+        col = 0;
+END emit;
+
+spaces: PROCEDURE (count);
+    DECLARE count BYTE;
+
+    DO WHILE count <> 0;
+        CALL emit(' ');
+        count = count - 1;
+    END;
+END spaces;
+
+end$of$line: PROCEDURE;                    /* fill the line with blanks */
+    DO WHILE col <> 0;
+        CALL emit(' ');
+    END;
+END end$of$line;
+
+emit$string: PROCEDURE (s);                /* a zero-terminated string */
+    DECLARE s ADDRESS;
+    DECLARE ch BASED s BYTE;
+
+    DO WHILE ch <> 0;
+        CALL emit(ch);
+        s = s + 1;
+    END;
+END emit$string;
+
+emit$number: PROCEDURE (v);                /* decimal, no leading zero */
+    DECLARE v ADDRESS;
+    DECLARE (k, digit, started) BYTE;
+
+    started = 0;
+    DO k = 0 TO 4;
+        digit = 0;
+        DO WHILE v >= place(k);
+            v = v - place(k);
+            digit = digit + 1;
+        END;
+        IF (digit <> 0) OR (k = 4) THEN
+            started = 1;
+        IF started <> 0 THEN
+            CALL emit(digit + '0');
+    END;
+END emit$number;
+
+/* ---- time ---- */
+
+pause: PROCEDURE (units);                  /* units of 10 ms */
+    DECLARE units BYTE;
+    DECLARE n ADDRESS;
+
+    DO WHILE units <> 0;
+        n = 3370;                          /* one pass of this loop takes about 3 microseconds */
+        DO WHILE n <> 0;
+            n = n - 1;
+        END;
+        units = units - 1;
+    END;
+END pause;
+
+/* ---- the towers ---- */
+
+top$disk: PROCEDURE (tower) BYTE;          /* the top disk of a tower, "empty" for no disk */
+    DECLARE tower BYTE;
+
+    IF height(tower) = 0 THEN
+        RETURN empty;
+    RETURN stack(first(tower) + height(tower) - 1);
+END top$disk;
+
+do$move: PROCEDURE (src, dst);             /* the top disk of tower src goes to tower dst */
+    DECLARE (src, dst, h, disk) BYTE;
+
+    h = height(src) - 1;
+    disk = stack(first(src) + h);
+    height(src) = h;
+    stack(first(dst) + height(dst)) = disk;
+    height(dst) = height(dst) + 1;
+    last$disk = disk;
+    last$from = src;
+    last$to = dst;
+    IF disk = 1 THEN
+        small = dst;
+END do$move;
+
+next$tower: PROCEDURE (tower, step) BYTE;  /* tower + step, round and round 0, 1, 2 */
+    DECLARE (tower, step) BYTE;
+
+    tower = tower + step;
+    IF tower >= 3 THEN
+        tower = tower - 3;
+    RETURN tower;
+END next$tower;
+
+next$move: PROCEDURE;                      /* the two rules of the header */
+    DECLARE (a, b) BYTE;                   /* the two towers without the smallest disk */
+
+    move$no = move$no + 1;
+    IF (move$no AND 1) <> 0 THEN
+        CALL do$move(small, next$tower(small, direction));
+    ELSE
+        DO;
+        a = next$tower(small, 1);
+        b = next$tower(small, 2);
+        IF top$disk(a) < top$disk(b) THEN
+            CALL do$move(a, b);
+        ELSE
+            CALL do$move(b, a);
+        END;
+END next$move;
+
+new$game: PROCEDURE;
+    DECLARE i BYTE;
+
+    height(0) = disks;
+    height(1) = 0;
+    height(2) = 0;
+    DO i = 0 TO disks - 1;                 /* the biggest disk at the bottom */
+        stack(i) = disks - i;
+    END;
+    small = 0;
+    last$disk = 0;
+    move$no = 0;
+    total = 1;
+    DO i = 1 TO disks;
+        total = total + total;
+    END;
+    total = total - 1;
+    IF (disks AND 1) = 0 THEN
+        direction = 1;                     /* an even number of disks : A, B, C */
+    ELSE
+        direction = 2;                     /* an odd number of disks : A, C, B */
+END new$game;
+
+/* ---- the picture ---- */
+
+/* A tower is 13 columns wide.  The peg is in the middle (column 6), a disk
+   n is n + 2 columns wide, so that disk 9 (11 columns) leaves one blank on each
+   side and two disks on two towers never touch. */
+
+tower$row: PROCEDURE (tower, level);       /* the 13 characters of a tower at one level */
+    DECLARE (tower, level) BYTE;
+    DECLARE (disk, width, left, i) BYTE;
+
+    disk = 0;
+    IF level <= height(tower) THEN
+        disk = stack(first(tower) + level - 1);
+    IF disk = 0 THEN
+        DO;                                /* no disk here : the peg */
+        CALL spaces(6);
+        CALL emit('|');
+        CALL spaces(6);
+        END;
+    ELSE
+        DO;
+        width = disk + 2;
+        left = 6 - SHR(width - 1, 1);
+        CALL spaces(left);
+        DO i = 1 TO width;
+            CALL emit(disk + '0');
+        END;
+        CALL spaces(13 - left - width);
+        END;
+END tower$row;
+
+draw$frame: PROCEDURE;
+    DECLARE (i, level, tower) BYTE;
+
+    screen$data = 0CH;                     /* clear the screen and home the cursor */
+    DO WHILE (screen$status AND 80H) <> 0;
+    END;
+    col = 0;
+
+    CALL emit$string(.msg$title);          /* line 0 */
+    CALL emit$number(disks);
+    CALL emit$string(.msg$disks);
+    CALL end$of$line;
+    CALL spaces(40);                       /* line 1 */
+
+    DO i = 1 TO most$disks - disks;        /* blank lines : the towers always stand on line 12 */
+        CALL spaces(40);
+    END;
+    level = disks + 1;                     /* the peg is one line higher than the biggest stack */
+    DO WHILE level <> 0;
+        DO tower = 0 TO 2;
+            CALL tower$row(tower, level);
+        END;
+        CALL emit(' ');
+        level = level - 1;
+    END;
+
+    DO tower = 0 TO 2;                     /* line 12 : the ground */
+        CALL spaces(1);
+        DO i = 1 TO 11;
+            CALL emit('=');
+        END;
+        CALL spaces(1);
+    END;
+    CALL emit(' ');
+    DO tower = 0 TO 2;                     /* line 13 : the names of the towers */
+        CALL spaces(6);
+        CALL emit('A' + tower);
+        CALL spaces(6);
+    END;
+    CALL emit(' ');
+
+    CALL spaces(40);                       /* line 14 */
+    CALL emit$string(.msg$move);           /* line 15 */
+    CALL emit$number(move$no);
+    CALL emit$string(.msg$of);
+    CALL emit$number(total);
+    CALL end$of$line;
+    IF move$no = 0 THEN                    /* line 16 : the last move, or a blank line */
+        CALL spaces(40);
+    ELSE
+        DO;
+        CALL emit$string(.msg$disk);
+        CALL emit$number(last$disk);
+        CALL emit$string(.msg$colon);
+        CALL emit('A' + last$from);
+        CALL emit$string(.msg$to);
+        CALL emit('A' + last$to);
+        CALL end$of$line;
+        END;
+    CALL spaces(40);                       /* line 17 */
+    CALL emit$string(.msg$keys1);          /* line 18 */
+    CALL end$of$line;
+    CALL emit$string(.msg$keys2);          /* line 19 */
+    CALL end$of$line;
+    CALL spaces(80);                       /* lines 20 and 21 */
+    CALL spaces(40);                       /* line 22 */
+
+    IF move$no = total THEN                /* line 23 : 39 characters at most, a 40th would scroll */
+        CALL emit$string(.msg$done);
+    DO WHILE col <> 39;
+        CALL emit(' ');
+    END;
+END draw$frame;
+
+/* ---- main ---- */
+
+CALL new$game;
+DO FOREVER;
+    CALL draw$frame;
+    IF move$no = 0 THEN
+        CALL pause(100);                   /* one second to see the starting position */
+
+    c = 0;
+    IF move$no = total THEN
+        c = get$upper;                     /* finished : wait for a key */
+    ELSE
+        DO;
+        CALL pause(delay);
+        IF key$ready <> 0 THEN
+            c = get$upper;
+        END;
+
+    IF c = ' ' THEN
+        c = get$upper;                     /* stopped : the next key goes on */
+    IF c = esc THEN
+        JUMP 0;
+    IF (c = '+') OR (c = '=') THEN
+        DO;
+        IF delay > 1 THEN
+            delay = SHR(delay, 1);
+        END;
+    IF c = '-' THEN
+        DO;
+        IF delay < 100 THEN
+            delay = delay + delay;
+        END;
+
+    again = 0;
+    IF c = 'R' THEN
+        again = 1;
+    IF c = 'N' THEN
+        DO;
+        disks = disks + 1;
+        IF disks > most$disks THEN
+            disks = least$disks;
+        again = 1;
+        END;
+
+    IF again <> 0 THEN
+        CALL new$game;
+    ELSE IF move$no < total THEN
+        CALL next$move;
+END;

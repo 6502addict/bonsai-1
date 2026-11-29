@@ -1,0 +1,211 @@
+/* PLM8ARGS: -o 300 -I ../../includes */
+/* LIFE : Conway's Game of Life on the 40 x 24 screen
+ *
+ * The world is 40 columns by 23 rows and wraps around (a glider that leaves on
+ * the right comes back on the left).  The last screen line shows the generation
+ * and the keys.
+ *
+ *   R         a new random world (shown for one second before it starts)
+ *   + -       faster, slower
+ *   ESC       back to the monitor
+ *
+ * Rules : a live cell with 2 or 3 live neighbours lives on, a dead cell with
+ * exactly 3 live neighbours is born, every other cell is dead in the next
+ * generation.
+ *
+ * How it works.  Each cell is one byte : bit 0 is "alive now", bit 1 is "alive
+ * in the next generation".  The world has a border of one cell all around, that
+ * holds a copy of the opposite edge, so that counting the 8 neighbours of a cell
+ * never needs a test.  The program writes to the screen only (FF7), not to the
+ * serial line, so it is fast. */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+DECLARE esc     LITERALLY '1BH';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+DECLARE screen$data   BYTE AT (0FF7H);
+
+/* The world with its border : 42 columns by 25 rows.  The cell (x, y) of the
+   screen, x = 0 to 39 and y = 0 to 22, is the byte number (y + 1) * 42 + x + 1. */
+DECLARE cells (1050) BYTE AT (0B80H);
+
+DECLARE p ADDRESS;                         /* the cell being looked at */
+DECLARE q ADDRESS;                         /* the first of its 3 x 3 neighbourhood */
+DECLARE cell   BASED p BYTE;
+DECLARE around BASED q (90) BYTE;          /* around(0) to around(2) : the row above, around(42), around(44) : left and right, around(84) to around(86) : the row below */
+DECLARE edge   BASED p (42) BYTE;          /* one row of the world */
+DECLARE other  BASED q (42) BYTE;          /* another row of the world */
+
+DECLARE random ADDRESS;                    /* the random generator */
+DECLARE generation ADDRESS;
+DECLARE (x, y, n, c) BYTE;
+DECLARE delay BYTE INITIAL (8);            /* the pause after each generation, in units of 10 ms */
+
+DECLARE msg$gen  (*) BYTE DATA ('GEN ', 0);
+DECLARE msg$keys (*) BYTE DATA (' +/-:SPEED R:NEW ESC:QUIT', 0);
+DECLARE place (5) ADDRESS DATA (10000, 1000, 100, 10, 1);
+
+/* ---- the screen ---- */
+
+emit$string: PROCEDURE (s);                /* a zero-terminated string, to the screen only */
+    DECLARE s ADDRESS;
+    DECLARE ch BASED s BYTE;
+
+    DO WHILE ch <> 0;
+        screen$data = ch;
+        s = s + 1;
+    END;
+END emit$string;
+
+emit$dec16: PROCEDURE (v);                 /* 5 digits */
+    DECLARE v ADDRESS;
+    DECLARE (k, digit) BYTE;
+
+    DO k = 0 TO 4;
+        digit = '0';
+        DO WHILE v >= place(k);
+            v = v - place(k);
+            digit = digit + 1;
+        END;
+        screen$data = digit;
+    END;
+END emit$dec16;
+
+/* ---- time ---- */
+
+pause: PROCEDURE (units);                  /* units of 10 ms */
+    DECLARE units BYTE;
+    DECLARE n ADDRESS;
+
+    DO WHILE units <> 0;
+        n = 3370;                          /* one pass of this loop takes about 3 microseconds */
+        DO WHILE n <> 0;
+            n = n - 1;
+        END;
+        units = units - 1;
+    END;
+END pause;
+
+/* ---- the world ---- */
+
+next$random: PROCEDURE;                    /* a 16-bit xorshift generator */
+    random = random XOR SHL(random, 7);
+    random = random XOR SHR(random, 9);
+    random = random XOR SHL(random, 8);
+END next$random;
+
+new$world: PROCEDURE;                      /* a random world, about one cell in four alive */
+    DECLARE i ADDRESS;
+
+    DO i = 0 TO 1049;
+        cells(i) = 0;
+    END;
+    p = .cells(43);
+    DO y = 0 TO 22;
+        DO x = 0 TO 39;
+            CALL next$random;
+            IF LOW(random) < 64 THEN
+                cell = 2;                  /* bit 1 : show$world turns it into the current generation */
+            p = p + 1;
+        END;
+        p = p + 2;                         /* skip the border cells */
+    END;
+    generation = 0;
+END new$world;
+
+wrap$edges: PROCEDURE;                     /* copy each edge of the world to the border on the opposite side */
+    DECLARE i BYTE;
+
+    p = .cells(42);                        /* left and right borders, row by row */
+    DO y = 1 TO 23;
+        edge(0) = edge(40);
+        edge(41) = edge(1);
+        p = p + 42;
+    END;
+    p = .cells(0);                         /* the top border is a copy of the last row ... */
+    q = .cells(966);
+    DO i = 0 TO 41;
+        edge(i) = other(i);
+    END;
+    p = .cells(1008);                      /* ... and the bottom border of the first one */
+    q = .cells(42);
+    DO i = 0 TO 41;
+        edge(i) = other(i);
+    END;
+END wrap$edges;
+
+next$generation: PROCEDURE;                /* bit 1 of every cell = alive in the next generation */
+    p = .cells(43);
+    DO y = 0 TO 22;
+        DO x = 0 TO 39;
+            q = p - 43;
+            n = (around(0) AND 1) + (around(1) AND 1) + (around(2) AND 1)
+              + (around(42) AND 1) + (around(44) AND 1)
+              + (around(84) AND 1) + (around(85) AND 1) + (around(86) AND 1);
+            IF n = 3 THEN
+                cell = cell OR 2;
+            ELSE IF n = 2 THEN
+                IF (cell AND 1) <> 0 THEN
+                    cell = cell OR 2;
+            p = p + 1;
+        END;
+        p = p + 2;
+    END;
+END next$generation;
+
+show$world: PROCEDURE;                     /* the new generation becomes the current one, and is drawn */
+    screen$data = 0CH;                     /* clear the screen and home the cursor */
+    DO WHILE (screen$status AND 80H) <> 0;
+    END;
+    p = .cells(43);
+    DO y = 0 TO 22;
+        DO x = 0 TO 39;
+            cell = SHR(cell, 1);           /* bit 1 goes to bit 0, the old bit 0 is dropped */
+            IF cell = 0 THEN
+                screen$data = ' ';
+            ELSE
+                screen$data = 'O';
+            p = p + 1;                     /* 40 characters fill a line : no CR needed */
+        END;
+        p = p + 2;
+    END;
+    CALL emit$string(.msg$gen);            /* the last line, less than 40 characters */
+    CALL emit$dec16(generation);
+    CALL emit$string(.msg$keys);
+END show$world;
+
+/* ---- main ---- */
+
+random = 0ACE1H;
+CALL new$world;
+CALL show$world;
+CALL pause(100);                           /* one second to see the first world */
+DO FOREVER;
+    CALL wrap$edges;
+    CALL next$generation;
+    generation = generation + 1;
+    CALL show$world;
+    CALL pause(delay);
+    IF key$ready <> 0 THEN
+        DO;
+        c = get$upper;
+        IF c = esc THEN
+            JUMP 0;
+        IF c = 'R' THEN
+            DO;
+            CALL new$world;
+            CALL show$world;
+            CALL pause(100);
+            END;
+        IF c = '+' OR c = '=' THEN         /* faster */
+            IF delay > 2 THEN
+                delay = delay - 2;
+            ELSE
+                delay = 0;
+        IF c = '-' THEN                    /* slower */
+            IF delay < 100 THEN
+                delay = delay + 2;
+        END;
+END;

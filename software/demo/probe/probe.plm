@@ -1,0 +1,12 @@
+/* PLM8ARGS: -o 300 */
+/* probe.plm : proves that the code at 300 is really running.
+ * Sends the character U on the UART, then stays in a loop (reset to leave).
+ */
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+
+DO WHILE (SHR(uart$status, 1) AND 1) = 0;
+END;
+uart$data = 'U';
+DO WHILE 1;
+END;

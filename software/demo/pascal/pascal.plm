@@ -1,0 +1,65 @@
+/* PLM8ARGS: -o 300 -I ../../includes */
+/* PASCAL : Pascal's triangle on the 40 x 24 screen
+ *
+ * Each number is written in 4 columns, so 9 rows are 36 columns wide.  A byte
+ * holds the numbers up to row 10 (252), but the 10 rows would be exactly 40
+ * columns wide, which makes the line wrap : this is why there are 9.
+ *
+ * Only the plain console is used (characters, CR LF, 0CH to clear the screen). */
+
+$INCLUDE ('console.inc')
+
+DECLARE lines  LITERALLY '9';              /* rows to show : 9 at most for a 40 column screen */
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+
+DECLARE row (12) BYTE;                     /* the current row of the triangle */
+DECLARE (n, k) BYTE;
+DECLARE msg$title (*) BYTE DATA ('     PASCAL TRIANGLE', 0);
+
+spaces: PROCEDURE (count);                 /* count blanks */
+    DECLARE count BYTE;
+
+    DO WHILE count <> 0;
+        CALL put$char(' ');
+        count = count - 1;
+    END;
+END spaces;
+
+put$cell: PROCEDURE (v);                   /* a number, right aligned on 4 columns */
+    DECLARE v BYTE;
+
+    IF v < 10 THEN
+        CALL spaces(3);
+    ELSE IF v < 100 THEN
+        CALL spaces(2);
+    ELSE
+        CALL spaces(1);
+    CALL put$dec8(v);
+END put$cell;
+
+/* ---- main ---- */
+
+CALL put$char(0CH);                        /* clear the screen */
+DO WHILE (screen$status AND 80H) <> 0;
+END;
+CALL put$string(.msg$title);
+CALL put$crlf;
+CALL put$crlf;
+
+row(0) = 1;
+DO n = 0 TO lines - 1;
+    CALL spaces(2 * (lines - 1 - n));      /* the triangle is centred */
+    DO k = 0 TO n;
+        CALL put$cell(row(k));
+    END;
+    CALL put$crlf;
+
+    row(n + 1) = 1;                        /* the next row, computed in place from right to left */
+    k = n;
+    DO WHILE k <> 0;
+        row(k) = row(k) + row(k - 1);
+        k = k - 1;
+    END;
+END;
+JUMP 0;

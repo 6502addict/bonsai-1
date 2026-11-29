@@ -1,0 +1,147 @@
+/* PLM8ARGS: -o 300 -I ../../includes */
+/* QUEENS : the eight queens problem on the 40 x 24 screen
+ *
+ * Place 8 queens on a chessboard so that none attacks another.  There are 92
+ * solutions.  The program finds them one by one with a backtracking search (no
+ * recursion in PLM8, so the search keeps its own row counter) and shows each one.
+ *
+ *   any key   the next solution
+ *   ESC       stop
+ *
+ * At the end it prints how many solutions it has found. */
+
+$INCLUDE ('console.inc')
+
+DECLARE esc LITERALLY '1BH';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+
+DECLARE col (8) BYTE;                      /* col(r) = the column of the queen of row r */
+DECLARE row    BYTE;                       /* the row being filled */
+DECLARE try    BYTE;                       /* the column being tried in this row */
+DECLARE found  BYTE;                       /* 1 when try is a safe square */
+DECLARE count  BYTE;                       /* the number of solutions shown so far */
+DECLARE quit   BYTE;                       /* 1 when the user has pressed ESC */
+DECLARE searching BYTE;                    /* 1 while the search goes on */
+DECLARE (i, d) BYTE;
+
+DECLARE msg$title (*) BYTE DATA ('     EIGHT QUEENS', 0);
+DECLARE msg$header (*) BYTE DATA ('     A B C D E F G H', 0);
+DECLARE msg$number (*) BYTE DATA ('Solution ', 0);
+DECLARE msg$key (*) BYTE DATA ('Any key : next     ESC : stop', 0);
+DECLARE msg$total (*) BYTE DATA (' solutions in all', 0);
+
+/* ---- the search ---- */
+
+safe: PROCEDURE BYTE;                      /* 1 when a queen at (row, try) is not attacked by the rows above */
+    DECLARE r BYTE;
+    DECLARE dist BYTE;
+
+    dist = 0;
+    DO r = 0 TO row;
+        IF r < row THEN
+            DO;
+            dist = row - r;                /* rows between the two queens */
+            IF col(r) = try THEN           /* same column */
+                RETURN 0;
+            IF col(r) = try + dist THEN    /* same diagonal, one way */
+                RETURN 0;
+            IF col(r) + dist = try THEN    /* same diagonal, the other way */
+                RETURN 0;
+            END;
+    END;
+    RETURN 1;
+END safe;
+
+/* ---- the display ---- */
+
+clear$screen: PROCEDURE;
+    CALL put$char(0CH);
+    DO WHILE (screen$status AND 80H) <> 0;
+    END;
+END clear$screen;
+
+show$board: PROCEDURE;
+    DECLARE (r, c) BYTE;
+
+    CALL clear$screen;
+    CALL put$string(.msg$title);
+    CALL put$crlf;
+    CALL put$crlf;
+    CALL put$string(.msg$header);
+    CALL put$crlf;
+    DO r = 0 TO 7;
+        CALL put$char(' ');
+        CALL put$char(' ');
+        CALL put$char(r + '1');            /* the rank, 1 to 8 */
+        CALL put$char(' ');
+        CALL put$char(' ');
+        DO c = 0 TO 7;
+            IF col(r) = c THEN
+                CALL put$char('Q');
+            ELSE
+                CALL put$char('.');
+            CALL put$char(' ');
+        END;
+        CALL put$crlf;
+    END;
+    CALL put$crlf;
+    CALL put$string(.msg$number);
+    CALL put$dec8(count);
+    CALL put$crlf;
+    CALL put$string(.msg$key);
+END show$board;
+
+/* ---- main ---- */
+
+count = 0;
+quit = 0;
+row = 0;
+col(0) = 0FFH;                             /* 0FFH : nothing tried yet in this row */
+searching = 1;
+
+DO WHILE searching;
+    /* look for the next safe column in this row, after the last one tried */
+    found = 0;
+    try = col(row) + 1;                    /* 0FFH + 1 = 0 : start at column A */
+    DO WHILE found = 0 AND try < 8;
+        IF safe THEN
+            found = 1;
+        ELSE
+            try = try + 1;
+    END;
+
+    IF found THEN
+        DO;
+        col(row) = try;
+        IF row = 7 THEN                    /* eight queens : a solution */
+            DO;
+            count = count + 1;
+            CALL show$board;
+            IF get$char = esc THEN
+                DO;
+                quit = 1;
+                searching = 0;
+                END;
+            END;
+        ELSE
+            DO;
+            row = row + 1;                 /* go down to the next row */
+            col(row) = 0FFH;
+            END;
+        END;
+    ELSE
+        DO;
+        IF row = 0 THEN                    /* no more choice in the first row : finished */
+            searching = 0;
+        ELSE
+            row = row - 1;                 /* go back and move the queen above */
+        END;
+END;
+
+CALL put$crlf;
+CALL put$crlf;
+CALL put$dec8(count);
+CALL put$string(.msg$total);
+CALL put$crlf;
+JUMP 0;

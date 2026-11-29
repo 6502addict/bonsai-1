@@ -1,0 +1,62 @@
+/* PLM8ARGS: -o 300 */
+/* hello.plm : the PLM8 version of
+ *
+ *     10 print "hello, world", i
+ *     20 i = i + 1
+ *     30 goto 10
+ *
+ * A string exists only inside DATA : it is an array of bytes, and the
+ * program prints it byte by byte up to the final zero.
+ */
+DECLARE uart$status BYTE AT (0FF0H);
+DECLARE uart$data   BYTE AT (0FF1H);
+
+DECLARE hello(*) BYTE DATA ('hello, world', 0);
+DECLARE i BYTE;
+
+put$char: PROCEDURE (ch);
+    DECLARE ch BYTE;
+    DO WHILE (SHR(uart$status, 1) AND 1) = 0;     /* wait for the transmitter */
+    END;
+    uart$data = ch;
+END put$char;
+
+/* print the string "hello" : up to the zero that ends it */
+put$hello: PROCEDURE;
+    DECLARE pos BYTE;
+    pos = 0;
+    DO WHILE hello(pos) <> 0;
+        CALL put$char(hello(pos));
+        pos = pos + 1;
+    END;
+END put$hello;
+
+/* print a number from 0 to 255 in decimal (no division : repeated subtraction) */
+put$number: PROCEDURE (v);
+    DECLARE v BYTE;
+    DECLARE digit BYTE;
+    digit = 0;
+    DO WHILE v >= 100;
+        v = v - 100;
+        digit = digit + 1;
+    END;
+    CALL put$char('0' + digit);
+    digit = 0;
+    DO WHILE v >= 10;
+        v = v - 10;
+        digit = digit + 1;
+    END;
+    CALL put$char('0' + digit);
+    CALL put$char('0' + v);
+END put$number;
+
+/* main program */
+i = 0;
+DO WHILE 1;                      /* 10 .. 30 : goto 10 */
+    CALL put$hello;              /* 10 print "hello, world", i */
+    CALL put$char(' ');
+    CALL put$number(i);
+    CALL put$char(0DH);
+    CALL put$char(0AH);
+    i = i + 1;                   /* 20 i = i + 1 */
+END;

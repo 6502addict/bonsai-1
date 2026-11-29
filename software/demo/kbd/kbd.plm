@@ -1,0 +1,15 @@
+/* PLM8ARGS: -o 300 -I ../../includes */
+$INCLUDE ('console.inc')
+
+
+DECLARE FOREVER LITERALLY 'WHILE 1';     
+DECLARE c BYTE;
+
+DO FOREVER;
+    c = get$char;
+    CALL put$hex(c);
+    CALL put$char(' ');
+    CALL put$char(c);
+    CALL put$crlf;
+END;
+

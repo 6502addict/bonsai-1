@@ -1,0 +1,290 @@
+/* PLM8ARGS: -o 300 -I ../../includes */
+/* PRINTER : "l'imprimeur soigneux", justifying a text
+ *
+ * A text is printed on lines of a given width, every line full.  Two methods :
+ *
+ *   CUT        every line is filled with characters, and a word is cut wherever
+ *              the line ends, without a hyphen (the method of the old exercise
+ *              in Fortran : the maximum of characters on each line)
+ *   JUSTIFIED  a line holds whole words only, and the spaces between the words
+ *              are spread so that the line is exactly as wide as asked ; the
+ *              last line of the text is left as it is.  A word longer than the
+ *              line is cut.
+ *
+ *   M         the other method
+ *   + -       wider, narrower (16 to 39 characters)
+ *   ESC       back to the monitor
+ *
+ * The output goes through the console, so it appears on the screen and on the
+ * terminal.  The width is at most 39 because a line of 40 characters fills the
+ * screen and the carriage return that follows would leave an empty line. */
+
+$INCLUDE ('console.inc')
+
+DECLARE FOREVER LITERALLY 'WHILE 1';
+DECLARE esc     LITERALLY '1BH';
+
+DECLARE screen$status BYTE AT (0FF6H);     /* bit 7 : the screen is busy (clearing) */
+
+/* The text to justify : upper case, no accents (the screen font has no lower
+   case).  A DATA list holds 255 bytes at most, so the text is in four arrays ;
+   they are declared one after the other, so they are one block in memory, and
+   only the last one ends with a zero.  Keep them together, with nothing
+   declared between them. */
+DECLARE text1 (*) BYTE DATA (
+    'L''INFORMATIQUE EST LA SCIENCE DU TRAITEMENT DE L''INFORMATION',
+    '. ELLE S''OCCUPE DE LA MISE DES PROBLEMES SOUS FORME ALGORITH',
+    'MIQUE, ET DE LEUR EXPLOITATION SUR ORDINATEURS. LA PROGRAMMA',
+    'TION EST LE LIEN ENTRE LES NOTIONS SEMANTIQUES, PROPRES A ');
+DECLARE text2 (*) BYTE DATA (
+    'L''HOMME, ET LES ASPECTS FORMELS OU SYNTAXIQUES, CARACTERISTI',
+    'QUES NON SEULEMENT DES ORDINATEURS, MAIS DE TOUTE L''INFORMAT',
+    'IQUE. C''EST POURQUOI TOUT LANGAGE DE PROGRAMMATION JOUE UN D',
+    'OUBLE ROLE. IL SERT D''ABORD A DIRE DES ALGORITHMES : LES ');
+DECLARE text3 (*) BYTE DATA (
+    'PROGRAMMES REDIGES DANS CES LANGAGES ONT POUR NOUS UN SENS. ',
+    'A CE NIVEAU, UN LANGAGE DE PROGRAMMATION SERT DE MOYEN DE CO',
+    'MMUNICATION ENTRE HOMMES, ET PEUT ETRE UTILISE POUR LA PUBLI',
+    'CATION D''ALGORITHMES. IL LE FAIT D''AUTANT MIEUX QUE SA ');
+DECLARE text4 (*) BYTE DATA (
+    'DEFINITION EST PLUS STRICTE ET SE PRETE MOINS A DES INTERPRE',
+    'TATIONS VARIEES. ALGOL A JOUE CE ROLE, ET LE JOUE ENCORE TAN',
+    'T QU''IL RESTE UN DES PLUS PUISSANTS ET DES MIEUX DEFINIS DES',
+    ' LANGAGES DE DESCRIPTION DES ALGORITHMES NUMERIQUES.', 0);
+
+DECLARE msg$cut   (*) BYTE DATA ('CUT', 0);
+DECLARE msg$just  (*) BYTE DATA ('JUSTIFIED', 0);
+DECLARE msg$width (*) BYTE DATA (' WIDTH ', 0);
+DECLARE msg$keys  (*) BYTE DATA ('M:METHOD +/-:WIDTH ESC:QUIT', 0);
+DECLARE msg$more  (*) BYTE DATA ('ANY KEY : NEXT PAGE  ESC : QUIT', 0);
+
+DECLARE page$lines LITERALLY '20';         /* text lines on one screen page */
+DECLARE lines  BYTE;                       /* text lines written on this page */
+
+DECLARE width  BYTE INITIAL (30);
+DECLARE method BYTE INITIAL (1);           /* 0 = CUT, 1 = JUSTIFIED */
+DECLARE c      BYTE;
+
+DECLARE tp ADDRESS;                        /* the place in the text */
+DECLARE ch BASED tp BYTE;
+
+/* ---- small helpers ---- */
+
+spaces: PROCEDURE (count);                 /* count blanks */
+    DECLARE count BYTE;
+
+    DO WHILE count <> 0;
+        CALL put$char(' ');
+        count = count - 1;
+    END;
+END spaces;
+
+repeat$char: PROCEDURE (character, count);
+    DECLARE (character, count) BYTE;
+
+    DO WHILE count <> 0;
+        CALL put$char(character);
+        count = count - 1;
+    END;
+END repeat$char;
+
+word$length: PROCEDURE (a) BYTE;           /* the length of the word that starts at address a */
+    DECLARE a ADDRESS;
+    DECLARE letter BASED a BYTE;
+    DECLARE n BYTE;
+
+    n = 0;
+    DO WHILE letter <> 0 AND letter <> ' ';
+        n = n + 1;
+        a = a + 1;
+    END;
+    RETURN n;
+END word$length;
+
+skip$spaces: PROCEDURE;                    /* tp goes to the next character that is not a blank */
+    DO WHILE ch = ' ';
+        tp = tp + 1;
+    END;
+END skip$spaces;
+
+put$word: PROCEDURE (n);                   /* n characters from tp, tp moves after them */
+    DECLARE n BYTE;
+
+    DO WHILE n <> 0;
+        CALL put$char(ch);
+        tp = tp + 1;
+        n = n - 1;
+    END;
+END put$word;
+
+/* ---- the page ---- */
+
+clear$screen: PROCEDURE;
+    CALL put$char(0CH);
+    DO WHILE (screen$status AND 80H) <> 0;
+    END;
+END clear$screen;
+
+ruler: PROCEDURE;                          /* the margins */
+    CALL repeat$char('=', width);
+    CALL put$crlf;
+END ruler;
+
+header: PROCEDURE;
+    IF method = 0 THEN
+        CALL put$string(.msg$cut);
+    ELSE
+        CALL put$string(.msg$just);
+    CALL put$string(.msg$width);
+    CALL put$dec8(width);
+    CALL put$crlf;
+    CALL ruler;
+    lines = 0;
+END header;
+
+start$line: PROCEDURE;                     /* called before each line of text : a full page waits for a key */
+    IF lines = page$lines THEN
+        DO;
+        CALL ruler;
+        CALL put$string(.msg$more);        /* the last screen line, no CR after it */
+        IF get$upper = esc THEN
+            JUMP 0;
+        CALL clear$screen;
+        CALL header;
+        END;
+    lines = lines + 1;
+END start$line;
+
+/* ---- the two methods ---- */
+
+print$cut: PROCEDURE;                      /* fill every line, cut the words anywhere */
+    DECLARE col BYTE;
+
+    tp = .text1;
+    col = 0;
+    DO WHILE ch <> 0;
+        IF ch <> ' ' OR col <> 0 THEN      /* no blank at the start of a line */
+            DO;
+            IF col = 0 THEN
+                CALL start$line;
+            CALL put$char(ch);
+            col = col + 1;
+            IF col = width THEN
+                DO;
+                CALL put$crlf;
+                col = 0;
+                END;
+            END;
+        tp = tp + 1;
+    END;
+    IF col <> 0 THEN
+        CALL put$crlf;
+END print$cut;
+
+print$justified: PROCEDURE;                /* whole words, the blanks are spread */
+    DECLARE (words, letters, wl, i, base, extra, gaps) BYTE;
+    DECLARE (start, scan) ADDRESS;
+    DECLARE after BASED scan BYTE;
+    DECLARE last BYTE;                     /* 1 when this is the last line of the text */
+
+    tp = .text1;
+    DO FOREVER;
+        CALL skip$spaces;
+        IF ch = 0 THEN
+            RETURN;
+        start = tp;
+        wl = word$length(tp);
+        IF wl > width THEN                 /* a word longer than the line : cut it */
+            DO;
+            CALL start$line;
+            CALL put$word(width);
+            CALL put$crlf;
+            END;
+        ELSE
+            DO;
+            /* take words while they fit with one blank between them */
+            words = 1;
+            letters = wl;
+            scan = start + wl;
+            last = 0;
+            i = 1;                         /* 1 while more words may be added */
+            DO WHILE i <> 0;
+                tp = scan;
+                CALL skip$spaces;
+                IF ch = 0 THEN
+                    DO;
+                    last = 1;
+                    i = 0;
+                    END;
+                ELSE
+                    DO;
+                    wl = word$length(tp);
+                    IF letters + wl + words <= width THEN
+                        DO;
+                        words = words + 1;
+                        letters = letters + wl;
+                        scan = tp + wl;
+                        END;
+                    ELSE
+                        i = 0;
+                    END;
+            END;
+            /* print the line : the words of start to scan */
+            gaps = words - 1;
+            IF last = 1 OR gaps = 0 THEN
+                DO;
+                base = 1;                  /* the last line, or a single word : normal blanks */
+                extra = 0;
+                END;
+            ELSE
+                DO;
+                base = (width - letters) / gaps;
+                extra = (width - letters) MOD gaps;
+                END;
+            CALL start$line;
+            tp = start;
+            DO i = 1 TO words;
+                CALL skip$spaces;
+                CALL put$word(word$length(tp));
+                IF i < words THEN
+                    DO;
+                    CALL spaces(base);
+                    IF i <= extra THEN
+                        CALL put$char(' ');
+                    END;
+            END;
+            CALL put$crlf;
+            tp = scan;
+            END;
+    END;
+END print$justified;
+
+/* ---- the display ---- */
+
+show: PROCEDURE;
+    CALL clear$screen;
+    CALL header;
+    IF method = 0 THEN
+        CALL print$cut;
+    ELSE
+        CALL print$justified;
+    CALL ruler;
+    CALL put$string(.msg$keys);            /* no CR after the last screen line */
+END show;
+
+/* ---- main ---- */
+
+DO FOREVER;
+    CALL show;
+    c = get$upper;
+    IF c = esc THEN
+        JUMP 0;
+    IF c = 'M' THEN
+        method = 1 - method;
+    IF c = '+' OR c = '=' THEN
+        IF width < 39 THEN
+            width = width + 1;
+    IF c = '-' THEN
+        IF width > 16 THEN
+            width = width - 1;
+END;
