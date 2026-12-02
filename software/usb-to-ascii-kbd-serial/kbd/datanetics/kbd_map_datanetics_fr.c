@@ -20,7 +20,7 @@ const int kbd_map_datanetics_fr[128][4] = {
     { CAPS_LOCK | MOD_CTRL, 'j',         'J',        0x0A }, // 0x0d
     { CAPS_LOCK | MOD_CTRL, 'k',         'K',        0x0B }, // 0x0e
     { CAPS_LOCK | MOD_CTRL, 'l',         'L',        0x0C }, // 0x0f
-    { CAPS_LOCK | MOD_CTRL, ',',         '?',        0x00 }, // 0x10  M key → ,
+    { 0,                    ',',         '?',        0x00 }, // 0x10  M key → ,
     { CAPS_LOCK | MOD_CTRL, 'n',         'N',        0x0E }, // 0x11
     { CAPS_LOCK | MOD_CTRL, 'o',         'O',        0x0F }, // 0x12
     { CAPS_LOCK | MOD_CTRL, 'p',         'P',        0x10 }, // 0x13
@@ -35,13 +35,13 @@ const int kbd_map_datanetics_fr[128][4] = {
     { CAPS_LOCK | MOD_CTRL, 'y',         'Y',        0x19 }, // 0x1c
     { CAPS_LOCK | MOD_CTRL, 'w',         'W',        0x17 }, // 0x1d
     { 0,                    '&',         '1',        0x00 }, // 0x1e  & key → 1
-    { 0,                    'e',         '2',         '~' }, // 0x1f
+    { 0,                    'e',         '2',        0x00 }, // 0x1f
     { 0,                    '"',         '3',         '#' }, // 0x20
-    { 0,                   '\'',         '4',         '{' }, // 0x21
-    { 0,                    '[',         '5',         '[' }, // 0x22
-    { 0,                    '|',         '6',         '|' }, // 0x23
-    { 0,                    '`',         '7',         '`' }, // 0x24
-    { 0,                    '_',         '8',        '\\' }, // 0x25
+    { 0,                   '\'',         '4',        0x00 }, // 0x21
+    { 0,                    '(',         '5',         '[' }, // 0x22
+    { 0,                    '_',         '6',        0x00 }, // 0x23
+    { 0,                    'e',         '7',        0x00 }, // 0x24
+    { 0,                    '-',         '8',        '\\' }, // 0x25
     { 0,                    'c',         '9',         '^' }, // 0x26
     { 0,                    'a',         '0',         '@' }, // 0x27
     { 0,              KEY_ENTER,   KEY_ENTER,   KEY_ENTER }, // 0x28
@@ -49,8 +49,8 @@ const int kbd_map_datanetics_fr[128][4] = {
     { 0,               ASCII_BS,    ASCII_BS,    ASCII_BS }, // 0x2a
     { 0,               ASCII_HT,    ASCII_HT,    ASCII_HT }, // 0x2b
     { 0,                    ' ',         ' ',        0x00 }, // 0x2c
-    { 0,                    ']',         ')',        0x00 }, // 0x2d
-    { 0,                    '=',         '+',         '}' }, // 0x2e
+    { 0,                    ')',        0x00,         ']' }, // 0x2d
+    { 0,                    '=',         '+',        0x00 }, // 0x2e
     { 0,                    '^',         '^',        0x00 }, // 0x2f
     { 0,                    '$',        0x00,        0x00 }, // 0x30
     { 0,                    '*',        0x00,        0x00 }, // 0x31
@@ -104,5 +104,5 @@ const int kbd_map_datanetics_fr[128][4] = {
     { NUM_LOCK,             '9',           0,           0 }, // 0x61
     { NUM_LOCK,             '0',           0,           0 }, // 0x62
     { NUM_LOCK,             '.',           0,           0 }, // 0x63
-    { NUM_LOCK,             '<',         '>',           0 }, // 0x64
+    { 0,                    '<',         '>',           0 }, // 0x64
 };
